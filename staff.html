@@ -238,6 +238,8 @@ button.stat[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--accent); }
 .exbox { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 14px; }
 .exbox .txt { width: 100%; height: 44px; padding: 0 12px; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
 .exc { display: flex; gap: 6px; flex-wrap: wrap; }
+.wmin { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 12px; max-width: 320px; }
+.exsep { flex-basis: 100%; height: 0; }
 .exc .chip { height: 34px; padding: 0 12px; font-size: 13px; }
 .exres { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); max-height: 260px; overflow-y: auto; }
 .exres li + li { border-top: 1px solid var(--line); }
@@ -378,6 +380,10 @@ button.stat[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--accent); }
 .chart .tk { fill: var(--ink-2); font: 11px var(--body); }
 .chart .ref { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 4 3; }
 .chart .reft { fill: var(--accent); font: 700 10px var(--body); }
+.chart .hit { fill: transparent; cursor: pointer; outline: none; }
+.chart .hit:hover, .chart .hit.on, .chart .hit:focus-visible { fill: var(--accent); fill-opacity: .09; }
+.kpread { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); font-size: 13px; line-height: 1.5; color: var(--ink); }
+.kpread b { font-variant-numeric: tabular-nums; }
 .chart .vl { font: 700 12px var(--body); }
 .empty { color: var(--ink-2); font-size: 14px; padding: 6px 0; }
 .sec-t { margin-top: 26px; font-size: 16px; font-weight: 700; }
@@ -450,8 +456,7 @@ button.stat[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--accent); }
 .dotm { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 5px; vertical-align: middle; }
 
 /* ===== 브랜드 스타일(아르더짐): 크림 바탕 · 브라운 포인트 · 명조 제목 ===== */
-body { font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word; }
-.rate.faces button { word-break: keep-all; text-align: center; }
+body { font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
 h1, h2 { font-family: var(--display); letter-spacing: -.005em; }
 body.pre-auth .top { display: none; }
 body.pre-auth { padding-block: 0 40px; }
@@ -558,7 +563,7 @@ body.pre-auth { padding-block: 0 40px; }
       <div class="f"><label for="l_pw">비밀번호</label><input id="l_pw" class="txt big" type="password" placeholder="비밀번호"></div>
       <div class="lopts"><label class="nrow"><input type="checkbox" id="l_keep" checked> 로그인 유지</label><label class="nrow"><input type="checkbox" id="l_remid" checked> 아이디 기억하기</label></div>
       <p class="hint ok" id="loginInfo" role="status" hidden></p>
-      <p class="err" id="loginErr" hidden>아이디나 비밀번호가 맞지 않아요. 비밀번호가 기억나지 않으면 담당 선생님께 임시 비밀번호를 받아 주세요.</p>
+      <p class="err" id="loginErr" hidden>아이디나 비밀번호가 맞지 않아요.</p>
       <button class="btn primary" type="submit">로그인</button>
     </form>
     <div class="newhere">
@@ -686,6 +691,10 @@ body.pre-auth { padding-block: 0 40px; }
 <section class="sec" aria-labelledby="h-wk">
     <div class="sec-h"><h2 id="h-wk">운동</h2><p>오늘 어떻게 운동했는지 골라 주세요.</p></div>
     <div class="opts" id="trained"></div>
+    <div class="wmin" id="wminBox">
+      <div class="f"><label for="q_wmin">오늘 운동 시간</label><div class="inp"><input id="q_wmin" type="number" inputmode="numeric" min="1" max="600" placeholder="예: 60"><span class="u">분</span></div></div>
+      <div class="exc" id="wminChips" role="group" aria-label="운동 시간 빠른 선택"><button type="button" class="chip" data-wm="30">30분</button><button type="button" class="chip" data-wm="45">45분</button><button type="button" class="chip" data-wm="60">60분</button><button type="button" class="chip" data-wm="90">90분</button><button type="button" class="chip" data-wm="120">120분</button></div>
+    </div>
     <div class="exbox" id="exBox">
       <input id="exQ" class="txt" type="search" autocomplete="off" enterkeyhint="search" placeholder="운동 검색 (예: 스쿼트, ㅅㅋㅌ)" aria-label="운동 종목 검색">
       <div class="exc" id="exCats"></div>
@@ -769,10 +778,6 @@ body.pre-auth { padding-block: 0 40px; }
     <div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="btn" id="goalCancel" style="flex:0 0 30%">취소</button><button type="button" class="btn primary" id="goalSave" style="flex:1">목표 저장</button></div>
     <p class="hint" id="goalSaved" aria-live="polite"></p>
     </div>
-    <h3 class="sub" style="font-size:15px;font-weight:700;margin:26px 0 4px">비밀번호 바꾸기</h3>
-    <div class="grid2"><div class="f"><label for="pw_new">새 비밀번호</label><input id="pw_new" class="txt" type="password" autocomplete="new-password" placeholder="8자 이상"></div><div class="f"><label for="pw_new2">한 번 더</label><input id="pw_new2" class="txt" type="password" autocomplete="new-password" placeholder="같게 입력"></div></div>
-    <button type="button" class="btn" id="pwSave" style="width:100%;margin-top:10px">비밀번호 바꾸기</button>
-    <p class="hint" id="pwMsg" aria-live="polite">비밀번호가 기억나지 않으면 담당 선생님께 임시 비밀번호를 받아 로그인한 뒤, 여기서 새 비밀번호로 바꿔 주세요.</p>
     <h3 class="sub" style="font-size:15px;font-weight:700;margin:26px 0 4px">자료 출처</h3>
     <p class="credit" style="margin-top:0">음식 영양성분 중 공공 데이터는 식품의약품안전처와 농촌진흥청이 공공데이터포털에 공개한 자료(저작자표시)를 이 앱에서 100g 기준으로 환산해 보여 드립니다. 실제 수치는 제품과 조리법에 따라 다를 수 있어요. <span id="foodCount"></span></p>
   </section>
@@ -926,7 +931,7 @@ body.pre-auth { padding-block: 0 40px; }
     S = { trained: null, cond: null, fatigue: null, stress: null, pain: [], painI: null, painL: {} };
     workouts = []; meals = blankMeals(); PK = newPK(); removedPhotos = [];
     setGoalFields(DEFAULT_GOAL);
-    ['q_weight', 'q_sleep', 'q_steps', 'q_water', 'q_muscle', 'q_bf', 'g_sw', 'g_tw'].forEach(function (id) { setField(id, ''); });
+    ['q_weight', 'q_sleep', 'q_steps', 'q_water', 'q_muscle', 'q_bf', 'q_wmin', 'g_sw', 'g_tw'].forEach(function (id) { setField(id, ''); });
     HIST = [];
   }
   function renderAll() { renderEx(); renderTrained(); renderRates(); renderPain(); renderWk(); renderMeals(); refresh(); renderDayBar(); }
@@ -995,7 +1000,7 @@ body.pre-auth { padding-block: 0 40px; }
   var TR = [['pt', 'PT 수업'], ['self', '개인 운동'], ['rest', '쉬는 날']];
   function renderTrained() {
     $('trained').innerHTML = TR.map(function (o) { return '<button type="button" class="opt" data-v="' + o[0] + '" aria-pressed="' + (S.trained === o[0]) + '">' + o[1] + '</button>'; }).join('');
-    $('wk').hidden = $('addWk').hidden = $('exBox').hidden = S.trained === 'rest';
+    $('wk').hidden = $('addWk').hidden = $('exBox').hidden = $('wminBox').hidden = S.trained === 'rest';
   }
   /* 얼굴 표정 (포만감·스트레스) */
   var MOUTH = { big: 'M7 14 Q12 19.5 17 14', smile: 'M8 15 Q12 18 16 15', flat: 'M8 16 H16', low: 'M8 17.5 Q12 14.5 16 17.5', sad: 'M7 18.5 Q12 12.5 17 18.5', yawn: 'M10 15 a2 2.3 0 1 0 4 0 a2 2.3 0 1 0 -4 0' };
@@ -1062,36 +1067,45 @@ body.pre-auth { padding-block: 0 40px; }
     $('wk').innerHTML = workouts.length ? h : '<p class="hint">종목을 추가해서 오늘 한 운동을 기록해요.</p>';
   }
 
-var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가슴"], ["디클라인 벤치프레스", "가슴"], ["덤벨 벤치프레스", "가슴"], ["덤벨 플라이", "가슴"], ["체스트 프레스 머신", "가슴"], ["펙덱 플라이", "가슴"], ["케이블 크로스오버", "가슴"], ["푸시업", "가슴"], ["딥스", "가슴"], ["데드리프트", "등"], ["루마니안 데드리프트", "등"], ["랫풀다운", "등"], ["풀업", "등"], ["친업", "등"], ["바벨 로우", "등"], ["덤벨 로우", "등"], ["시티드 로우", "등"], ["티바 로우", "등"], ["원암 덤벨 로우", "등"], ["페이스풀", "등"], ["백익스텐션", "등"], ["스쿼트", "하체"], ["프론트 스쿼트", "하체"], ["고블릿 스쿼트", "하체"], ["핵 스쿼트", "하체"], ["레그프레스", "하체"], ["레그 익스텐션", "하체"], ["레그 컬", "하체"], ["런지", "하체"], ["워킹 런지", "하체"], ["불가리안 스플릿 스쿼트", "하체"], ["힙 쓰러스트", "하체"], ["브릿지", "하체"], ["카프 레이즈", "하체"], ["스미스머신 스쿼트", "하체"], ["숄더프레스", "어깨"], ["덤벨 숄더프레스", "어깨"], ["사이드 레터럴 레이즈", "어깨"], ["프론트 레이즈", "어깨"], ["리어델트 플라이", "어깨"], ["업라이트 로우", "어깨"], ["슈러그", "어깨"], ["아놀드 프레스", "어깨"], ["바벨 컬", "팔"], ["덤벨 컬", "팔"], ["해머 컬", "팔"], ["케이블 컬", "팔"], ["트라이셉스 푸시다운", "팔"], ["스컬크러셔", "팔"], ["오버헤드 트라이셉스 익스텐션", "팔"], ["킥백", "팔"], ["플랭크", "코어"], ["사이드 플랭크", "코어"], ["크런치", "코어"], ["레그레이즈", "코어"], ["행잉 레그레이즈", "코어"], ["러시안 트위스트", "코어"], ["데드버그", "코어"], ["AB휠", "코어"], ["케이블 크런치", "코어"], ["마운틴 클라이머", "코어"], ["러닝머신", "유산소"], ["천국의 계단", "유산소"], ["사이클", "유산소"], ["인터벌 러닝", "유산소"], ["로잉머신", "유산소"], ["줄넘기", "유산소"], ["버피", "유산소"], ["걷기", "유산소"], ["등산", "유산소"], ["수영", "유산소"]];
-  var EXCAT = '', EXCATS = ['전체'].concat(Array.from(new Set(EXDB.map(function (x) { return x[1]; }))));
+  var EXDB = [["벤치프레스", "근력", "상체"], ["인클라인 벤치프레스", "근력", "상체"], ["디클라인 벤치프레스", "근력", "상체"], ["덤벨 벤치프레스", "근력", "상체"], ["덤벨 플라이", "근력", "상체"], ["체스트 프레스 머신", "근력", "상체"], ["펙덱 플라이", "근력", "상체"], ["케이블 크로스오버", "근력", "상체"], ["푸시업", "근력", "상체"], ["딥스", "근력", "상체"], ["랫풀다운", "근력", "상체"], ["풀업", "근력", "상체"], ["친업", "근력", "상체"], ["바벨 로우", "근력", "상체"], ["덤벨 로우", "근력", "상체"], ["시티드 로우", "근력", "상체"], ["티바 로우", "근력", "상체"], ["원암 덤벨 로우", "근력", "상체"], ["페이스풀", "근력", "상체"], ["백익스텐션", "근력", "상체"], ["숄더프레스", "근력", "상체"], ["덤벨 숄더프레스", "근력", "상체"], ["사이드 레터럴 레이즈", "근력", "상체"], ["프론트 레이즈", "근력", "상체"], ["리어델트 플라이", "근력", "상체"], ["업라이트 로우", "근력", "상체"], ["슈러그", "근력", "상체"], ["아놀드 프레스", "근력", "상체"], ["바벨 컬", "근력", "상체"], ["덤벨 컬", "근력", "상체"], ["해머 컬", "근력", "상체"], ["케이블 컬", "근력", "상체"], ["트라이셉스 푸시다운", "근력", "상체"], ["스컬크러셔", "근력", "상체"], ["오버헤드 트라이셉스 익스텐션", "근력", "상체"], ["킥백", "근력", "상체"], ["스쿼트", "근력", "하체"], ["프론트 스쿼트", "근력", "하체"], ["고블릿 스쿼트", "근력", "하체"], ["핵 스쿼트", "근력", "하체"], ["스미스머신 스쿼트", "근력", "하체"], ["레그프레스", "근력", "하체"], ["레그 익스텐션", "근력", "하체"], ["레그 컬", "근력", "하체"], ["루마니안 데드리프트", "근력", "하체"], ["런지", "근력", "하체"], ["워킹 런지", "근력", "하체"], ["불가리안 스플릿 스쿼트", "근력", "하체"], ["힙 쓰러스트", "근력", "하체"], ["브릿지", "근력", "하체"], ["카프 레이즈", "근력", "하체"], ["데드리프트", "근력", "전신"], ["케틀벨 스윙", "근력", "전신"], ["스러스터", "근력", "전신"], ["클린", "근력", "전신"], ["로프 슬램", "근력", "전신"], ["월볼", "근력", "전신"], ["터키시 겟업", "근력", "전신"], ["파머스 워크", "근력", "전신"], ["버피", "근력", "전신"], ["플랭크", "근력", "전신"], ["사이드 플랭크", "근력", "전신"], ["크런치", "근력", "전신"], ["레그레이즈", "근력", "전신"], ["행잉 레그레이즈", "근력", "전신"], ["러시안 트위스트", "근력", "전신"], ["데드버그", "근력", "전신"], ["AB휠", "근력", "전신"], ["케이블 크런치", "근력", "전신"], ["마운틴 클라이머", "근력", "전신"], ["러닝머신", "유산소", ""], ["천국의 계단", "유산소", ""], ["사이클", "유산소", ""], ["인터벌 러닝", "유산소", ""], ["로잉머신", "유산소", ""], ["줄넘기", "유산소", ""], ["걷기", "유산소", ""], ["등산", "유산소", ""], ["수영", "유산소", ""], ["러닝(야외)", "유산소", ""], ["엘립티컬", "유산소", ""]];
+  var EXT = '', EXS = '';
   var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
   function chosung(t) { return String(t).split('').map(function (c) { var n = c.charCodeAt(0) - 44032; return n >= 0 && n <= 11171 ? CHO[Math.floor(n / 588)] : c; }).join(''); }
   function exMatch(q) {
     var t = q.replace(/\s+/g, '').toLowerCase(), isCho = t && /^[ㄱ-ㅎ]+$/.test(t);
     return EXDB.filter(function (x) {
-      if (EXCAT && x[1] !== EXCAT) return false;
-      if (!t) return !!EXCAT;
+      if (EXT && x[1] !== EXT) return false;
+      if (EXS && x[2] !== EXS) return false;
+      if (!t) return !!EXT;
       var n = x[0].replace(/\s+/g, '').toLowerCase();
       return isCho ? chosung(n).indexOf(t) >= 0 : n.indexOf(t) >= 0;
     });
   }
   function renderEx() {
-    $('exCats').innerHTML = EXCATS.map(function (c) { var on = (c === '전체' && !EXCAT) || c === EXCAT; return '<button type="button" class="chip" data-ec="' + (c === '전체' ? '' : c) + '" aria-pressed="' + on + '">' + c + '</button>'; }).join('');
+    var chip = function (k, v, label, on) { return '<button type="button" class="chip" data-' + k + '="' + v + '" aria-pressed="' + on + '">' + label + '</button>'; };
+    var h = [['', '전체'], ['근력', '근력'], ['유산소', '유산소']].map(function (c) { return chip('et', c[0], c[1], EXT === c[0]); }).join('');
+    if (EXT === '근력') h += '<span class="exsep" aria-hidden="true"></span>' + [['', '근력 전체'], ['상체', '상체'], ['하체', '하체'], ['전신', '전신']].map(function (c) { return chip('es', c[0], c[1], EXS === c[0]); }).join('');
+    $('exCats').innerHTML = h;
     var q = $('exQ').value, list = exMatch(q), ul = $('exRes');
-    if (!q.trim() && !EXCAT) { ul.hidden = true; return; }
+    if (!q.trim() && !EXT) { ul.hidden = true; return; }
     ul.hidden = false;
-    ul.innerHTML = list.length ? list.map(function (x) { return '<li><button type="button" data-ex="' + esc(x[0]) + '"><span>' + esc(x[0]) + '</span><small>' + x[1] + '</small></button></li>'; }).join('')
+    ul.innerHTML = list.length ? list.map(function (x) { return '<li><button type="button" data-ex="' + esc(x[0]) + '"><span>' + esc(x[0]) + '</span><small>' + x[1] + (x[2] ? '·' + x[2] : '') + '</small></button></li>'; }).join('')
       : '<li class="none">찾는 운동이 없어요. 아래 "+ 종목 추가"로 직접 적어도 돼요.</li>';
   }
   function addEx(name) {
     var last = workouts[workouts.length - 1];
     if (last && !String(last.n).trim() && last.kg === '' && last.s === '' && last.r === '') last.n = name; else workouts.push({ n: name, kg: '', s: '', r: '' });
     renderWk(); $('exMsg').textContent = '추가했어요: ' + name + ' · 아래에 무게, 갯수, 세트를 적어 주세요.';
-    $('exQ').value = ''; EXCAT = ''; renderEx();
+    $('exQ').value = ''; renderEx();
     var rows = $('wk').querySelectorAll('.wk-row[data-i]'), lr = rows[rows.length - 1]; if (lr) { var f = lr.querySelector('[data-f="kg"]'); if (f) f.focus(); }
   }
+  $('wminChips').addEventListener('click', function (e) { var b = e.target.closest('button[data-wm]'); if (!b) return; e.stopPropagation(); setField('q_wmin', b.getAttribute('data-wm')); $('q_wmin').dispatchEvent(new Event('input', { bubbles: true })); });
   $('exQ').addEventListener('input', renderEx);
-  $('exCats').addEventListener('click', function (e) { var b = e.target.closest('button[data-ec]'); if (!b) return; e.stopPropagation(); EXCAT = b.getAttribute('data-ec'); $('exMsg').textContent = ''; renderEx(); });
+  $('exCats').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-et],button[data-es]'); if (!b) return; e.stopPropagation(); $('exMsg').textContent = '';
+    if (b.hasAttribute('data-et')) { EXT = b.getAttribute('data-et'); EXS = ''; } else EXS = b.getAttribute('data-es');
+    renderEx();
+  });
   $('exRes').addEventListener('click', function (e) { var b = e.target.closest('button[data-ex]'); if (b) { e.stopPropagation(); addEx(b.getAttribute('data-ex')); } });
 
   /* 식단 카드 */
@@ -1108,7 +1122,7 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
     return '<div class="msum"><b class="num">' + n0(t.kcal) + '</b> kcal · 탄 ' + n1(t.carb) + 'g · 단 ' + n1(t.prot) + 'g · 지 ' + n1(t.fat) + 'g</div>' + ratioBar(t);
   }
   function badgeTxt(m) { var li = liveItems(m); return li.length ? li.length + '가지 · ' + n0(sumItems(li).kcal) + 'kcal' : '기록 전'; }
-  function itemN(it) { return (it.q ? n1(it.q) + it.unit + (it.unit === 'g' || it.g == null ? '' : ' (' + n1(it.g) + 'g)') + ' · ' : '') + n0(it.kcal) + 'kcal · 탄 ' + n1(it.carb) + ' · 단 ' + n1(it.prot) + ' · 지 ' + n1(it.fat); }
+  function itemN(it) { return (it.q ? n1(it.q) + it.unit + ' (' + n1(it.g) + 'g) · ' : '') + n0(it.kcal) + 'kcal · 탄 ' + n1(it.carb) + ' · 단 ' + n1(it.prot) + ' · 지 ' + n1(it.fat); }
   function itemHTML(it, mi, ii) {
     var f = it.fid ? FOOD[it.fid] : null, h = '<li class="it" data-ii="' + ii + '"><span class="it-name">' + esc(it.name) + '</span><button type="button" class="x" data-act="rmit" aria-label="' + esc(it.name) + ' 삭제">×</button>';
     if (f) {
@@ -1260,150 +1274,6 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
     }
     return h + '<button type="button" class="btn link sm" data-act="pkclose" style="align-self:flex-start">닫기</button></div>';
   }
-  /* ---------- 📷 AI 사진 분석 (Supabase Edge Function 'analyze-meal' → Claude) ----------
-     음식 사진: AI가 알아본 음식 이름으로 이 앱의 음식 DB(아르더짐 검수·내 음식 → 공공·유저등록 순)에서 먼저 찾아 계산해요.
-                DB에 없을 때만 AI 추정값을 쓰고, 이름 뒤에 "(AI 추정)"을 붙여요.
-     영양성분표: 표의 숫자로 "내 음식 직접 추가" 칸을 채워 줘요. 회원이 확인하고 저장해요. */
-  var AI = null, AI_LABEL_TOTAL = null;
-  function aiNum(v) { var x = +v; return isFinite(x) && x >= 0 ? x : null; }
-  function readImageAt(file, max, q, cb) {
-    var fr = new FileReader();
-    fr.onload = function () {
-      var im = new Image();
-      im.onload = function () {
-        try {
-          var s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
-          c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
-          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-          cb(c.toDataURL('image/jpeg', q));
-        } catch (e) { cb(null); }
-      };
-      im.onerror = function () { cb(null); };
-      im.src = fr.result;
-    };
-    fr.onerror = function () { cb(null); };
-    fr.readAsDataURL(file);
-  }
-  /* AI가 본 음식 1개 → 음식 DB 후보 찾기 (기존 검색과 같은 순서 규칙) */
-  function aiCands(f) {
-    var terms = [f.name].concat(Array.isArray(f.search_terms) ? f.search_terms : []).map(function (s) { return String(s || '').trim(); }).filter(Boolean);
-    var seen = {}, out = [];
-    terms.slice(0, 4).forEach(function (t) {
-      var q = qNorm(t.toLowerCase()); if (!q) return;
-      FOODS.filter(function (x) { return nameMatch(x, q); })
-        .sort(function (a, b) { return foodRank(a, q) - foodRank(b, q) || a.n.length - b.n.length || (a.n < b.n ? -1 : 1); })
-        .slice(0, 3).forEach(function (x) { if (!seen[x.id] && out.length < 5) { seen[x.id] = 1; out.push({ fid: x.id, name: x.n, src: x.src, per: 100, unit: 'g', k: x.k, c: x.c, p: x.p, f: x.f }); } });
-    });
-    var e = f.est_per100 || {};
-    out.push({ fid: null, name: String(f.name || '음식') + ' (AI 추정)', src: 'AI 추정', per: 100, unit: 'g', k: aiNum(e.kcal) || 0, c: aiNum(e.carb) || 0, p: aiNum(e.protein) || 0, f: aiNum(e.fat) || 0 });
-    return out;
-  }
-  function aiItem(row) {
-    var c = row.cands[row.sel], q = +row.q > 0 ? +row.q : 0;
-    if (c.fid && FOOD[c.fid]) return calcItem(c.fid, q, 'g');
-    var r = q / (c.per || 100);
-    return { fid: null, name: c.name, q: q, unit: c.unit, g: c.unit === 'g' ? q : null, kcal: Math.round(c.k * r), carb: Math.round(c.c * r * 10) / 10, prot: Math.round(c.p * r * 10) / 10, fat: Math.round(c.f * r * 10) / 10 };
-  }
-  function aiHTML() {
-    var h = '<div class="picker" id="aiBox"><div class="res-h"><b>📷 사진 분석</b><button type="button" class="btn link sm" data-act="aiclose">닫기</button></div>';
-    if (AI.img) h += '<img src="' + esc(AI.img) + '" alt="분석한 사진" style="width:100%;max-height:180px;object-fit:contain;border-radius:10px;background:var(--surface-2)">';
-    if (AI.status === 'loading') return h + '<p class="loading">사진을 보고 음식을 찾고 있어요…<br><small>10초쯤 걸려요</small></p><p class="hint" style="text-align:center;line-height:1.7">AI는 음식 종류는 잘 알아봐요.<br>다만 <b>양(g)은 어림값</b>이라 실제와 다를 수 있어요.<br>결과가 나오면 양을 꼭 확인해 주세요.<br><small>영양성분표는 숫자를 그대로 읽어서 더 정확해요.</small></p></div>';
-    if (AI.status === 'error') return h + '<p class="err">' + esc(AI.msg) + '</p>' + (AI.img && meals[AI.i].photos.length < 4 ? '<button type="button" class="btn sm" data-act="aiattach" style="align-self:flex-start">이 사진만 식사 사진으로 첨부</button>' : '') + '<div class="qrow"><label class="btn sm">다른 사진으로 다시<input class="sr" type="file" accept="image/*" data-f="aifile"></label><button type="button" class="btn sm" data-act="pkopen">음식 검색으로 넣기</button></div></div>';
-    if (!AI.rows.length) return h + '<p class="hint">' + esc(AI.note || '음식이나 영양성분표를 찾지 못했어요.') + ' 다른 사진으로 다시 해 보거나 음식 검색으로 넣어 주세요.</p><div class="qrow"><label class="btn sm">다른 사진으로 다시<input class="sr" type="file" accept="image/*" data-f="aifile"></label><button type="button" class="btn sm" data-act="pkopen">음식 검색으로 넣기</button></div></div>';
-    h += '<p class="hint">AI가 알아본 음식을 <b>음식 DB</b>에서 찾아 계산했어요. 음식과 양(g)이 맞는지 확인해 주세요.</p><ul class="items2">';
-    AI.rows.forEach(function (row, k) {
-      var it = aiItem(row), c = row.cands[row.sel];
-      h += '<li class="it" data-ai="' + k + '"><span class="it-name"><small class="mute" style="font-weight:400">AI가 본 음식</small> ' + esc(row.ai) + (row.conf != null && row.conf < 0.5 ? ' <span class="pill warn">확실하지 않아요</span>' : '') + '</span><button type="button" class="x" data-act="airm" aria-label="' + esc(row.ai) + ' 빼기">×</button>' +
-        '<span class="it-ctl"><select class="sel" data-f="aisel" aria-label="' + esc(row.ai) + ' 음식 고르기">' + row.cands.map(function (cd, j) { return '<option value="' + j + '"' + (j === row.sel ? ' selected' : '') + '>' + esc(cd.name) + ' · ' + esc(cd.src) + ' · ' + Math.round(cd.k) + 'kcal/100g</option>'; }).join('') + '</select></span>' +
-        '<span class="it-ctl"><input class="qty" type="number" inputmode="decimal" step="any" min="0" data-f="aiq" aria-label="' + esc(row.ai) + ' 양(g)" value="' + esc(row.q) + '"><span class="hint" style="align-self:center">g</span></span>' +
-        '<span class="it-n num" id="ain' + k + '">' + itemN(it) + '</span>' +
-        (c.fid ? '' : '<span class="it-n" style="color:var(--warn)">음식 DB에 없어서 AI 추정값이에요. 비슷한 음식을 고르거나 검색으로 넣으면 더 정확해요.</span>') + '</li>';
-    });
-    var t = sumItems(AI.rows.map(aiItem));
-    h += '</ul><div class="msum" id="aiTot">합계 <b class="num">' + n0(t.kcal) + '</b> kcal · 탄 ' + n1(t.carb) + 'g · 단 ' + n1(t.prot) + 'g · 지 ' + n1(t.fat) + 'g</div>';
-    if (AI.note) h += '<p class="note-s">AI 메모: ' + esc(AI.note) + '</p>';
-    if (meals[AI.i].photos.length < 4) h += '<label class="consent"><input type="checkbox" id="ai_att"' + (AI.attach ? ' checked' : '') + '><span>이 사진을 ' + esc(meals[AI.i].slot) + ' 사진으로도 첨부해요 (트레이너 확인용)</span></label>';
-    h += '<div class="qrow"><button type="button" class="btn primary" data-act="aiadd">이 끼니에 추가</button><label class="btn">다시 찍기<input class="sr" type="file" accept="image/*" data-f="aifile"></label></div>';
-    if (AI.remaining != null) h += '<p class="note-s">AI 결과는 추정이에요 · 오늘 남은 AI 분석 ' + AI.remaining + '회</p>';
-    return h + '</div>';
-  }
-  function aiUpd(k) {
-    var row = AI && AI.rows[k]; if (!row) return;
-    var el = $('ain' + k); if (el) el.textContent = itemN(aiItem(row));
-    var t = sumItems(AI.rows.map(aiItem)), tt = $('aiTot');
-    if (tt) tt.innerHTML = '합계 <b class="num">' + n0(t.kcal) + '</b> kcal · 탄 ' + n1(t.carb) + 'g · 단 ' + n1(t.prot) + 'g · 지 ' + n1(t.fat) + 'g';
-  }
-  var AI_ERR = {
-    ai_limit: '오늘 AI 분석 횟수를 모두 썼어요. 내일 다시 쓸 수 있어요. 지금은 음식 검색으로 넣어 주세요.',
-    login: '로그인이 만료됐어요. 다시 로그인해 주세요.',
-    no_api_key: 'AI 분석이 아직 준비되지 않았어요. 직원에게 알려 주세요.',
-    image: '사진을 읽지 못했어요. 다른 사진으로 해 주세요.'
-  };
-  function aiStart(i, file) {
-    if (!sb || !cur) return;
-    var tok = {}; PK = newPK(); AI = { i: i, status: 'loading', img: null, rows: [], attach: true, tok: tok }; renderMeals();
-    readImageAt(file, 800, 0.7, function (small) {
-      if (!AI || AI.tok !== tok) return;
-      AI.img = small; renderMeals();
-      readImageAt(file, 1280, 0.85, async function (big) {
-        if (!AI || AI.tok !== tok) return;
-        if (!big) { AI.status = 'error'; AI.msg = AI_ERR.image; renderMeals(); return; }
-        var r, code = '';
-        try { r = await sb.functions.invoke('analyze-meal', { body: { image: big.split(',')[1], media_type: 'image/jpeg', hint: meals[i].slot } }); }
-        catch (e) { r = { error: e }; }
-        if (!AI || AI.tok !== tok) return;
-        if (r.error) {
-          try { var j = await r.error.context.json(); code = j && j.error; } catch (e) { }
-          AI.status = 'error'; AI.msg = AI_ERR[code] || '분석하지 못했어요. 인터넷 연결을 확인하고 다시 해 보거나, 음식 검색으로 넣어 주세요.'; renderMeals(); return;
-        }
-        var d = r.data || {};
-        AI.remaining = d.remaining; AI.note = d.note || '';
-        if (d.kind === 'label' && d.label && aiLabel(i, d.label)) return;
-        AI.status = 'done';
-        AI.rows = (d.kind === 'food' ? d.foods || [] : []).slice(0, 8).map(function (f) {
-          var g = aiNum(f.grams), cands = aiCands(f);
-          return { ai: String(f.name || '음식'), conf: aiNum(f.confidence), cands: cands, sel: 0, q: g ? Math.round(g) : 100 };
-        });
-        if (d.kind === 'label' && d.label) {   /* 1개당처럼 g 기준이 없는 성분표: 1회 단위로 넣기 */
-          var L = d.label, nm = String(L.product_name || '포장 식품').slice(0, 40), u = String(L.basis_unit || '회');
-          AI.rows = [{ ai: nm, conf: null, sel: 0, q: 1, cands: [{ fid: null, name: nm + ' (성분표)', src: '성분표 ' + (aiNum(L.basis_amount) || 1) + u + '당', per: 1, unit: u, k: aiNum(L.kcal) || 0, c: aiNum(L.carb) || 0, p: aiNum(L.protein) || 0, f: aiNum(L.fat) || 0 }] }];
-          AI.attach = false;
-        }
-        renderMeals();
-      });
-    });
-  }
-  /* 영양성분표(g·ml 기준) → "내 음식 직접 추가" 칸을 채워서 보여 준다 */
-  function aiLabel(i, L) {
-    var b = aiNum(L.basis_amount), u = String(L.basis_unit || '').toLowerCase().trim();
-    if (!(b > 0) || (u !== 'g' && u !== 'ml')) return false;
-    var s = function (v) { var x = aiNum(v); return x == null ? '' : String(x); };
-    var tot = aiNum(L.total_amount), tu = String(L.total_unit || '').toLowerCase().trim();
-    AI_LABEL_TOTAL = tot && tu === u ? { tot: tot, b: b } : null;
-    AI = null; PK = newPK(); PK.i = i; PK.custom = true;
-    PK.cu = { n: String(L.product_name || '').trim().slice(0, 40), b: String(b), k: s(L.kcal), c: s(L.carb), p: s(L.protein), f: s(L.fat), sh: true };
-    renderMeals();
-    var miss = ['k', 'c', 'p', 'f'].some(function (k) { return PK.cu[k] === ''; }) || !PK.cu.n;
-    var msg = $('cuMsg'); if (msg) msg.textContent = '📷 영양성분표를 읽어 채웠어요. ' + (miss ? '비어 있는 칸은 표를 보고 직접 적어 주세요. ' : '') + '숫자가 맞는지 확인하고 "저장하고 담기"를 눌러 주세요.';
-    return true;
-  }
-  /* 성분표로 저장한 뒤: 총 내용량을 먹은 양 기본값으로 */
-  function aiAfterSave() {
-    var t = AI_LABEL_TOTAL; AI_LABEL_TOTAL = null;
-    if (!t || !PK.fid || PK.custom) return;
-    PK.qty = PK.unit === 'g' ? String(Math.round(t.tot)) : String(Math.round(t.tot / t.b * 100) / 100);
-    renderMeals();
-    var pv = $('pkPrev'); if (pv) pv.innerHTML = prevHTML() + '<br><small>총 내용량(' + n1(t.tot) + 'g)을 기본으로 넣었어요. 먹은 만큼 고쳐 주세요.</small>';
-  }
-  function aiAdd() {
-    if (!AI || AI.status !== 'done') return;
-    var m = meals[AI.i], n = 0;
-    AI.rows.forEach(function (row) { var it = aiItem(row); if (it.q > 0) { m.items.push(it); n++; } });
-    if (AI.attach && AI.img && m.photos.length < 4) m.photos.push({ id: 'n' + rndToken(), img: AI.img, saved: false });
-    AI = null; renderMeals(); refresh(); scheduleDraft();
-    return n;
-  }
-
   function seenAt() { try { return localStorage.getItem('ardor.fbseen.' + cur.acct) || ''; } catch (e) { return ''; } }
   function timeTxt(iso) { var d = new Date(iso); return isNaN(d) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
   function fbList(acct, date, slot) {
@@ -1419,10 +1289,11 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
   function mealHTML(m, i) {
     var h = '<article class="meal" data-i="' + i + '"><div class="meal-h"><h3>' + m.slot + (i === 3 ? ' <small style="font-weight:400;color:var(--ink-2)">(선택)</small>' : '') + '</h3><span class="pill ' + (liveItems(m).length ? 'good' : 'mute') + '" id="mbadge' + i + '">' + badgeTxt(m) + '</span></div>';
     if (m.items.length) h += '<ul class="items2">' + m.items.map(function (it, ii) { return itemHTML(it, i, ii); }).join('') + '</ul><div id="msum' + i + '">' + mealSumHTML(m) + '</div>';
-    h += AI && AI.i === i ? aiHTML() : PK.i === i ? pickerHTML() : '<div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="btn" data-act="pkopen">+ 음식 추가</button><label class="btn primary">📷 사진 찍으면 AI가 계산해요<input class="sr" type="file" accept="image/*" data-f="aifile"></label></div>';
-    if (m.photos.length) h += '<div class="f"><span class="lab">식사 사진</span>' +
+    h += PK.i === i ? pickerHTML() : '<button type="button" class="btn" data-act="pkopen">+ 음식 추가</button>';
+    h += '<div class="f"><span class="lab">식사 사진 (선택, 최대 4장)</span>' +
       (m.photos.length ? '<div class="photos">' + m.photos.map(function (p, pi) { return '<span class="ph"><img src="' + esc(p.img) + '" alt="' + m.slot + ' 사진 ' + (pi + 1) + '"><button type="button" class="x2" data-act="rmph" data-pi="' + pi + '" aria-label="사진 삭제">×</button></span>'; }).join('') + '</div>' : '') +
-      '<span class="note-s">📷로 찍은 사진이에요. 담당 트레이너가 보고 피드백을 남겨요. 다른 회원에게는 보이지 않아요.</span></div>';
+      (m.photos.length < 4 ? '<label class="btn sm" style="align-self:flex-start">사진 추가<input class="sr" type="file" accept="image/*" multiple data-f="file"></label>' : '') +
+      '<span class="note-s">담당 트레이너가 보고 피드백을 남겨요. 다른 회원에게는 보이지 않아요.</span></div>';
     h += '<div class="f"><span class="lab" id="fl' + i + '">식사 후 포만감 (선택)</span><div class="rate faces" data-mk="full" role="group" aria-labelledby="fl' + i + '">' + facesHTML(FULL_FACES, m.full, '포만감') + '</div></div>';
     h += '<div class="f"><label for="note' + i + '">메모 (선택)</label><input id="note' + i + '" class="txt" data-f="note" placeholder="예: 외식이라 양을 대충 잡았어요" value="' + esc(m.note) + '"></div>';
     return h + fbHTML(m.slot) + '</article>';
@@ -1577,7 +1448,20 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
   $('condChart').addEventListener('click', function (e) { var b = e.target.closest('button[data-ck]'); if (!b) return; e.stopPropagation(); condKey = b.getAttribute('data-ck'); renderCondChart(); });
   $('dashW').addEventListener('click', function (e) { if (e.target.closest('[data-open-settings]')) { showTab('settings'); return; } var b = e.target.closest('button[data-range]'); if (b) { dashRange = +b.getAttribute('data-range'); renderDashWeight(); } });
 
-  /* ---------- 회원 하단 메뉴 ---------- */
+  function kpText(m, i) {
+    var d = m.days[i], dd = days7[i], lb = dd.m + '/' + dd.d + '(' + dd.w + ')';
+    if (!d || !d.ok || d.kc == null) return '<b>' + lb + '</b> 식단 기록이 없어요.';
+    var pc = function (v, g) { return g ? ' (' + Math.round(v / g * 100) + '%)' : ''; };
+    return '<b>' + lb + '</b> 칼로리 <b>' + n0(d.kc) + '</b>' + (d.gk ? ' / ' + n0(d.gk) : '') + 'kcal' + pc(d.kc, d.gk) + ' · 단백질 <b>' + n0(d.pr) + '</b>' + (d.gp ? ' / ' + n0(d.gp) : '') + 'g' + pc(d.pr, d.gp) + ' · 탄수화물 ' + n0(d.ca) + 'g · 지방 ' + n0(d.fa) + 'g';
+  }
+  function kpShow(e) {
+    var h = e.target.closest && e.target.closest('.chart .hit'); if (!h) return;
+    var m = members[selected], el = $('kpRead'); if (!m || !el) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.chart .hit.on'), function (x) { x.classList.remove('on'); });
+    h.classList.add('on'); el.innerHTML = kpText(m, +h.getAttribute('data-i'));
+  }
+  $('staffDetail').addEventListener('click', kpShow); $('staffDetail').addEventListener('mouseover', kpShow); $('staffDetail').addEventListener('focusin', kpShow);
+  $('staffDetail').addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('hit')) { e.preventDefault(); kpShow(e); } });
   var TABS = { home: '홈', meal: '식단', wk: '운동', cond: '컨디션', body: '오늘 기록' };
   function showTab(t) {
     if (!TABS[t] && t !== 'settings') t = 'home';
@@ -1812,17 +1696,13 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
     if (act === 'rmwk') { workouts.splice(+b.parentElement.getAttribute('data-i'), 1); renderWk(); return; }
     var card = b.closest('.meal'); if (!card) return;
     var i = +card.getAttribute('data-i'), m = meals[i];
-    if (act === 'aiclose') { AI = null; renderMeals(); return; }
-    if (act === 'airm') { if (AI) { AI.rows.splice(+b.closest('.it').getAttribute('data-ai'), 1); renderMeals(); } return; }
-    if (act === 'aiadd') { aiAdd(); return; }
-    if (act === 'aiattach') { if (AI && AI.img && m.photos.length < 4) { m.photos.push({ id: 'n' + rndToken(), img: AI.img, saved: false }); AI = null; renderMeals(); refresh(); scheduleDraft(); } return; }
-    if (act === 'pkopen') { AI = null; PK = newPK(); PK.i = i; renderMeals(); var qi = $('pkq'); if (qi) qi.focus(); }
+    if (act === 'pkopen') { PK = newPK(); PK.i = i; renderMeals(); var qi = $('pkq'); if (qi) qi.focus(); }
     else if (act === 'pkclose') { PK = newPK(); renderMeals(); }
     else if (act === 'pkchip') { PK.qty = b.getAttribute('data-v'); var q2 = $('pkQty'); if (q2) q2.value = PK.qty; $('pkPrev').innerHTML = prevHTML(); $('pkChips').innerHTML = chipsHTML(); }
     else if (act === 'pkpick') { var f = FOOD[b.getAttribute('data-fid')]; if (!f) return; PK.fid = f.id; PK.delAsk = false; PK.unit = unitsOf(f)[0][0]; PK.qty = PK.unit === 'g' ? '100' : '1'; renderMeals(); var qq = $('pkQty'); if (qq) { qq.focus(); qq.select(); } }
     else if (act === 'pkcustom') { PK.custom = true; PK.cu = { n: PK.q.trim().slice(0, 40), b: '100', k: '', c: '', p: '', f: '', sh: true }; renderMeals(); var cf = $(PK.cu.n ? 'cu_k' : 'cu_n'); if (cf) cf.focus(); }
     else if (act === 'cucancel') { PK.custom = false; PK.cu = null; renderMeals(); var q3 = $('pkq'); if (q3) q3.focus(); }
-    else if (act === 'cusave') { cuSave().then(aiAfterSave); }
+    else if (act === 'cusave') { cuSave(); }
     else if (act === 'pkdel') { cuDelete(); }
     else if (act === 'pkshare') { cuShare(); }
     else if (act === 'pkback') { PK.fid = null; PK.delAsk = false; renderMeals(); var q2 = $('pkq'); if (q2) q2.focus(); }
@@ -1848,7 +1728,6 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
     if (t.id === 'cu_sh' && PK.cu) { PK.cu.sh = t.checked; return; }
     if (CU_KEYS[t.id] && PK.cu) { PK.cu[CU_KEYS[t.id]] = t.value; var cp = $('cuPrev'); if (cp) cp.innerHTML = cuPrevHTML(); var cm = $('cuMsg'); if (cm) cm.textContent = ''; return; }
     if (t.id === 'pkq') { pkSync(); setTimeout(pkSync, 80); setTimeout(pkSync, 300); return; }
-    if (f === 'aiq' && AI) { var ak = +t.closest('.it').getAttribute('data-ai'); if (AI.rows[ak]) { AI.rows[ak].q = t.value; aiUpd(ak); } return; }
     if (t.id === 'pkQty') { PK.qty = t.value; $('pkPrev').innerHTML = prevHTML(); $('pkChips').innerHTML = chipsHTML(); return; }
     if (t.id && /^(g_|q_)/.test(t.id)) refresh();
   });
@@ -1860,9 +1739,6 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
       if (PK.unit === 'g' && !(+PK.qty >= 10)) PK.qty = '100'; else if (old === 'g' && +PK.qty >= 10) PK.qty = '1';
       $('pkQty').value = PK.qty; $('pkPrev').innerHTML = prevHTML(); $('pkChips').innerHTML = chipsHTML(); return;
     }
-    if (f === 'aifile' && t.files && t.files[0]) { var af = t.files[0]; t.value = ''; aiStart(+t.closest('.meal').getAttribute('data-i'), af); return; }
-    if (f === 'aisel' && AI) { var sk = +t.closest('.it').getAttribute('data-ai'); if (AI.rows[sk]) { AI.rows[sk].sel = +t.value; renderMeals(); } return; }
-    if (t.id === 'ai_att' && AI) { AI.attach = t.checked; return; }
     if (f === 'file' && t.files && t.files.length) {
       var m = meals[+t.closest('.meal').getAttribute('data-i')], room = 4 - m.photos.length, fl = Array.prototype.slice.call(t.files, 0, Math.max(0, room)), left = fl.length;
       t.value = '';
@@ -1873,10 +1749,10 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
 
   /* ---------- 직원 화면 데이터 (DB에서 채움) ---------- */
   function dayFromRec(r) {
-    return { ok: true, w: r.weight == null ? null : +r.weight, cond: r.cond, fat: r.fatigue, kp: r.meals.length && r.goal && r.goal.kcal ? r.tot.kcal / r.goal.kcal : null, pp: r.meals.length && r.goal && r.goal.prot ? r.tot.prot / r.goal.prot : null };
+    return { kc: r.meals.length ? r.tot.kcal : null, pr: r.meals.length ? r.tot.prot : null, ca: r.meals.length ? r.tot.carb : null, fa: r.meals.length ? r.tot.fat : null, gk: r.goal && r.goal.kcal ? r.goal.kcal : null, gp: r.goal && r.goal.prot ? r.goal.prot : null, ok: true, w: r.weight == null ? null : +r.weight, cond: r.cond, fat: r.fatigue, kp: r.meals.length && r.goal && r.goal.kcal ? r.tot.kcal / r.goal.kcal : null, pp: r.meals.length && r.goal && r.goal.prot ? r.tot.prot / r.goal.prot : null };
   }
   var BRANCH = { mangpo: '망포점', seocheon: '서천점' };
-  function emptyDay() { return { ok: false, w: null, cond: null, fat: null, kp: null, pp: null }; }
+  function emptyDay() { return { kc: null, pr: null, ca: null, fa: null, gk: null, gp: null, ok: false, w: null, cond: null, fat: null, kp: null, pp: null }; }
   function buildMember(p, idx) {
     return { id: idx, acct: p.id, name: p.name, loginId: p.login_id, branch: p.branch, trainer: p.trainer_id || null, goal: p.goal && p.goal.kcal ? p.goal : DEFAULT_GOAL, pgoal: p.goal && p.goal.kcal ? p.goal : null, days: [0, 1, 2, 3, 4, 5, 6].map(emptyDay), today: null, recs: {} };
   }
@@ -1884,17 +1760,6 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
   var staffFilter = 'all', selected = null, scopeSel = null, scopeChosen = false, PROF = {};
   var SCOPES_ALL = [['mine', '내 회원', function (m) { return cur && m.trainer === cur.acct; }], ['all', '지점 전체', function () { return true; }], ['none', '담당 미지정', function (m) { return !m.trainer; }]];
   function scopeList() { return SCOPES_ALL.filter(function (x) { return x[0] !== 'all' || (cur && cur.admin); }); }
-  /* 두 지점을 맡은 직원: 지점 표시, 초대 링크 지점 고르기 */
-  function multiBranchUI() {
-    if (!cur || cur.role === 'member') return;
-    var me = PROF[cur.acct]; cur.extra = me && me.extra ? me.extra : [];
-    var multi = !cur.admin && cur.extra.length > 0;
-    if (multi) {
-      $('staffScope').textContent = [cur.branch].concat(cur.extra).map(function (b) { return BRANCH[b] || b; }).join(' · ');
-      $('invAdmin').hidden = false; $('inv_role').hidden = true;
-      if (!$('inv_branch').dataset.set) { $('inv_branch').value = cur.branch; $('inv_branch').dataset.set = '1'; }
-    }
-  }
   function trainerName(id) { var t = id && PROF[id]; return t ? t.name : (id ? '다른 선생님' : ''); }
 
   /* ---------- 직원 화면 계산 ---------- */
@@ -1972,7 +1837,7 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
       var stPill = !r ? '<span class="pill warn">미체크</span>' : r.status === 'done' ? '<span class="pill good">완료</span>' : '<span class="pill mute">일부</span>';
       var ago = lastOkAgo(m);
       return '<button type="button" class="row" data-id="' + m.id + '">' +
-        '<span class="who"><b>' + esc(m.name) + '</b><span class="flags">' + (cur && (cur.admin || (cur.extra || []).length) ? '<span class="pill mute">' + esc(BRANCH[m.branch] || '') + '</span>' : '') + (m.trainer ? (m.trainer === (cur && cur.acct) ? '' : '<span class="pill mute">담당 ' + esc(trainerName(m.trainer)) + '</span>') : '<span class="pill warn">담당 미지정</span>') + (fl.length ? fl.map(function (f) { return '<span class="pill ' + f[1] + '">' + esc(f[0]) + '</span>'; }).join('') : '<span class="mute" style="font-size:12px">특이사항 없음</span>') + '</span></span>' +
+        '<span class="who"><b>' + esc(m.name) + '</b><span class="flags">' + (cur && cur.admin ? '<span class="pill mute">' + esc(BRANCH[m.branch] || '') + '</span>' : '') + (m.trainer ? (m.trainer === (cur && cur.acct) ? '' : '<span class="pill mute">담당 ' + esc(trainerName(m.trainer)) + '</span>') : '<span class="pill warn">담당 미지정</span>') + (fl.length ? fl.map(function (f) { return '<span class="pill ' + f[1] + '">' + esc(f[0]) + '</span>'; }).join('') : '<span class="mute" style="font-size:12px">특이사항 없음</span>') + '</span></span>' +
         '<span class="cell" data-l="오늘 기록">' + stPill + (!r && ago != null ? '<small>마지막 ' + (ago === 0 ? '오늘' : ago + '일 전') + '</small>' : '') + '</span>' +
         '<span class="cell" data-l="컨디션">' + dots(r && r.cond, 'cond') + '</span>' +
         '<span class="cell" data-l="통증">' + (hasPain(m) ? '<b>' + esc(painStr(r)) + '</b>' : '<span class="mute">' + (r ? '없음' : '–') + '</span>') + '</span>' +
@@ -2020,6 +1885,7 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
         g += '<circle cx="' + lp[0].toFixed(1) + '" cy="' + lp[1].toFixed(1) + '" r="4.5" fill="' + s.color + '" stroke="var(--surface)" stroke-width="2"/><text class="vl" fill="' + s.color + '" x="' + lp[0].toFixed(1) + '" y="' + (lp[1] - 9).toFixed(1) + '" text-anchor="end">' + o.fmt(lp[2]) + '</text>';
       }
     });
+    if (o.hit) days7.forEach(function (d, i) { g += '<rect class="hit" data-i="' + i + '" x="' + (L + i * pw / n).toFixed(1) + '" y="' + T + '" width="' + (pw / n).toFixed(1) + '" height="' + (ph + 4) + '" tabindex="0" role="button" aria-label="' + d.m + '월 ' + d.d + '일 섭취량 보기"/>'; });
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.title) + '">' + g + '</svg>';
   }
   function legend(items) { return '<div class="legend">' + items.map(function (i) { return '<span><i class="' + (i.sq ? 'sq' : '') + '" style="background:' + i.c + '"></i>' + i.t + '</span>'; }).join('') + '</div>'; }
@@ -2051,56 +1917,17 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
     if (!cur) return '';
     var me = cur.acct, mine = m.trainer === me, h = '<div class="asg" id="asgBox"><span>담당 <b>' + (m.trainer ? esc(trainerName(m.trainer)) : '미지정') + '</b></span>';
     if (cur.admin) {
-      var opts = Object.keys(PROF).map(function (k) { return PROF[k]; }).filter(function (t) { return (t.role === 'staff' || t.role === 'admin') && (t.branch === m.branch || (t.extra || []).indexOf(m.branch) >= 0); });
+      var opts = Object.keys(PROF).map(function (k) { return PROF[k]; }).filter(function (t) { return (t.role === 'staff' || t.role === 'admin') && t.branch === m.branch; });
       h += '<select id="asgSel" aria-label="담당 선생님"><option value="">미지정</option>' + opts.map(function (t) { return '<option value="' + t.id + '"' + (t.id === m.trainer ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select><button type="button" class="btn sm" data-asg="set">변경</button>';
     } else if (!m.trainer) h += '<button type="button" class="btn sm primary" data-asg="me">내 회원으로 지정</button>';
     else if (mine) h += '<button type="button" class="btn sm" data-asg="clear">담당 해제</button>';
     else h += '<small class="mute">담당 변경은 대표님께 요청해 주세요.</small>';
-    return h + '<span class="asg-msg" id="asgMsg" role="status"></span></div>' + pwBlock(m);
+    return h + '<span class="asg-msg" id="asgMsg" role="status"></span></div>';
   }
   function asgErr(e) {
     var t = String((e && e.message) || ''), c = (t.match(/already_assigned|forbidden|invalid_trainer|invalid_member/) || [''])[0];
     var map = { already_assigned: '이미 다른 선생님이 담당하고 있어요.', forbidden: '권한이 없어요. 직원·대표 계정인지, 회원과 같은 지점인지 확인해 주세요.', invalid_trainer: '그 선생님은 이 회원과 지점이 달라서 지정할 수 없어요.', invalid_member: '회원 정보를 찾지 못했어요. 새로고침해 주세요.' };
     return map[c] || ('저장하지 못했어요. (' + (t || e.code || '알 수 없는 오류').slice(0, 80) + ')');
-  }
-  /* ---------- 비밀번호: 본인 변경 / 담당 선생님·대표의 임시 비밀번호 발급 ---------- */
-  var tmpPw = null, pwArm = null;
-  function pwBlock(m) {
-    if (!cur) return '';
-    var h = '<div class="asg" id="pwBox"><span>비밀번호</span>';
-    if (!(cur.admin || m.trainer === cur.acct)) return h + '<small class="mute">' + (m.trainer ? '임시 비밀번호는 담당 선생님(' + esc(trainerName(m.trainer)) + ')이나 대표님이 발급할 수 있어요.' : '임시 비밀번호는 담당 선생님만 발급할 수 있어요. 먼저 위의 "내 회원으로 지정"을 눌러 주세요.') + '</small></div>';
-    if (tmpPw && tmpPw.acct === m.acct) {
-      h += '<span>임시 비밀번호 <b class="num" style="font-size:17px;letter-spacing:.06em">' + esc(tmpPw.pw) + '</b></span><button type="button" class="btn sm" data-pwcopy>복사</button>' +
-        '<small class="mute" style="flex-basis:100%">회원에게 알려 주고, 로그인한 뒤 설정에서 새 비밀번호로 바꾸게 해 주세요. 이 화면을 나가면 다시 볼 수 없어요.</small>';
-    } else if (pwArm === m.acct) {
-      h += '<button type="button" class="btn sm primary" data-tmppw>한 번 더 누르면 발급돼요</button><small class="mute" style="flex-basis:100%">발급하면 지금 비밀번호는 더 이상 쓸 수 없어요.</small>';
-    } else h += '<button type="button" class="btn sm" data-tmppw>임시 비밀번호 발급</button>';
-    return h + '<span class="asg-msg" id="pwMsgS" role="status"></span></div>';
-  }
-  async function issueTmp(m) {
-    if (pwArm !== m.acct) { pwArm = m.acct; tmpPw = null; renderDetail(m); return; }
-    pwArm = null; var msg = $('pwMsgS'); if (msg) msg.textContent = '발급 중…';
-    var r = await sb.rpc('issue_temp_password', { p_member: m.acct });
-    if (r.error) {
-      var t = String(r.error.message || ''), map = { not_your_member: '담당 회원만 발급할 수 있어요.', forbidden: '권한이 없어요.', invalid_member: '회원 정보를 찾지 못했어요.' }, c = (t.match(/not_your_member|forbidden|invalid_member/) || [''])[0];
-      if (msg) msg.textContent = map[c] || (/issue_temp_password/.test(t) ? '서버 준비가 아직 안 됐어요. (password_reset.sql 실행 필요)' : '발급하지 못했어요. (' + t.slice(0, 60) + ')');
-      return;
-    }
-    tmpPw = { acct: m.acct, pw: String(r.data || '') }; renderDetail(m);
-  }
-  async function changeMyPw() {
-    var a = $('pw_new').value, b = $('pw_new2').value, msg = $('pwMsg');
-    if (a.length < 8) { msg.textContent = '비밀번호는 8자 이상으로 정해 주세요.'; return; }
-    if (a !== b) { msg.textContent = '두 칸의 비밀번호가 달라요.'; return; }
-    $('pwSave').disabled = true; msg.textContent = '바꾸는 중…';
-    var r = await sb.auth.updateUser({ password: a });
-    $('pwSave').disabled = false;
-    if (r.error) {
-      var t = String(r.error.message || '');
-      msg.textContent = /same|different from the old/i.test(t) ? '지금 비밀번호와 같아요. 다른 비밀번호로 정해 주세요.' : /weak|at least|short/i.test(t) ? '비밀번호가 너무 쉬워요. 더 길게 정해 주세요.' : /session|login|JWT/i.test(t) ? '로그인이 만료됐어요. 다시 로그인한 뒤 바꿔 주세요.' : '바꾸지 못했어요. (' + t.slice(0, 60) + ')';
-      return;
-    }
-    $('pw_new').value = ''; $('pw_new2').value = ''; msg.textContent = '비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 써 주세요.';
   }
   async function doAssign(m, tid) {
     var msg = $('asgMsg'); if (msg) msg.textContent = '저장 중…';
@@ -2146,7 +1973,7 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
         '<div class="kv"><span>걸음 수</span><b>' + (r.steps ? n0(r.steps) + ' 보' : '–') + '</b></div>' +
         '<div class="kv"><span>물 섭취</span><b>' + (r.water ? r.water + ' L' : '–') + '</b></div>' +
         (r.muscle || r.bf ? '<div class="kv"><span>인바디</span><b>' + (r.muscle ? '골격근 ' + r.muscle + 'kg ' : '') + (r.bf ? '체지방 ' + r.bf + '%' : '') + '</b></div>' : '') + '</div>' +
-        '<div class="blk"><h3>운동</h3><div class="kv"><span>오늘</span><b>' + trainedTxt(r.trained) + '</b></div>' +
+        '<div class="blk"><h3>운동</h3><div class="kv"><span>오늘</span><b>' + trainedTxt(r.trained) + (r.wmin ? ' · ' + r.wmin + '분' : '') + '</b></div>' +
         (r.workouts && r.workouts.length ? r.workouts.map(function (w) { return '<div class="kv"><span>' + esc(w.n) + '</span><b>' + (w.kg ? esc(w.kg) + 'kg · ' : '') + esc(w.r) + '개 × ' + esc(w.s) + '세트</b></div>'; }).join('') : '<p class="empty">세트 기록은 없어요.</p>') + '</div>' +
         '<div class="blk"><h3>몸 상태</h3>' +
         '<div class="kv"><span>컨디션</span>' + dots(r.cond, 'cond') + '</div>' +
@@ -2165,7 +1992,7 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
     h += '<h2 class="sec-t">최근 7일 추이</h2><div class="charts">' +
       '<div class="blk chart"><h3>체중 (kg)</h3>' + chart({ title: '체중 7일 추이', type: 'line', area: true, label: true, yMin: yMin, yMax: yMax, ticks: [0, 1, 2, 3].map(function (i) { return yMin + step * i; }), fmt: function (v) { return v.toFixed(1); }, series: [{ vals: vals('w'), color: 'var(--accent)' }] }) + '</div>' +
       '<div class="blk chart"><h3>컨디션과 피로도 (5점 만점)</h3>' + chart({ title: '컨디션과 피로도 7일 추이', type: 'line', label: true, yMin: 1, yMax: 5, ticks: [1, 2, 3, 4, 5], fmt: function (v) { return String(v); }, series: [{ vals: vals('cond'), color: 'var(--good)' }, { vals: vals('fat'), color: 'var(--ink-2)', dash: true }] }) + legend([{ c: 'var(--good)', t: '컨디션' }, { c: 'var(--ink-2)', t: '피로도' }]) + '</div>' +
-      '<div class="blk chart"><h3>목표 대비 섭취율 (%)</h3>' + chart({ title: '칼로리와 단백질 목표 대비 섭취율', type: 'bar', yMin: 0, yMax: 150, ref: 100, ticks: [0, 50, 100, 150], fmt: function (v) { return v + ''; }, series: [{ vals: vals('kp').map(function (v) { return v == null ? null : v * 100; }), color: 'var(--carb)' }, { vals: vals('pp').map(function (v) { return v == null ? null : v * 100; }), color: 'var(--prot)' }] }) + legend([{ c: 'var(--carb)', t: '칼로리', sq: 1 }, { c: 'var(--prot)', t: '단백질', sq: 1 }]) + '</div></div>';
+      '<div class="blk chart"><h3>목표 대비 섭취율 (%)</h3>' + chart({ title: '칼로리와 단백질 목표 대비 섭취율', type: 'bar', hit: true, yMin: 0, yMax: 150, ref: 100, ticks: [0, 50, 100, 150], fmt: function (v) { return v + ''; }, series: [{ vals: vals('kp').map(function (v) { return v == null ? null : v * 100; }), color: 'var(--carb)' }, { vals: vals('pp').map(function (v) { return v == null ? null : v * 100; }), color: 'var(--prot)' }] }) + legend([{ c: 'var(--carb)', t: '칼로리', sq: 1 }, { c: 'var(--prot)', t: '단백질', sq: 1 }]) + '<p class="kpread" id="kpRead" role="status" aria-live="polite">막대를 누르거나 올려 보세요. 그날 먹은 양이 숫자로 나와요.</p></div></div>';
     $('staffDetail').innerHTML = h;
   }
   function renderStaff() {
@@ -2182,11 +2009,9 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
   $('filters').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { staffFilter = b.getAttribute('data-f'); renderStaffList(); } });
   $('rows').addEventListener('click', function (e) { var b = e.target.closest('.row'); if (b) { goalOpen = false; selected = +b.getAttribute('data-id'); selDate = todayKey; fbNote = ''; renderStaff(); window.scrollTo(0, 0); } });
   $('staffDetail').addEventListener('click', function (e) {
-    if (e.target.id === 'backBtn') { selected = null; tmpPw = null; pwArm = null; renderStaff(); return; }
+    if (e.target.id === 'backBtn') { selected = null; renderStaff(); return; }
     var go = e.target.closest('[data-goalopen]'); if (go && members[selected]) { goalOpen = go.getAttribute('data-goalopen') === '1'; renderDetail(members[selected]); return; }
     if (e.target.closest('[data-goalsave]') && members[selected]) { saveMemberGoal(members[selected]); return; }
-    if (e.target.closest('[data-tmppw]') && members[selected]) { issueTmp(members[selected]); return; }
-    if (e.target.closest('[data-pwcopy]') && tmpPw) { var tp = tmpPw.pw; (navigator.clipboard ? navigator.clipboard.writeText(tp) : Promise.reject()).then(function () { var mm2 = $('pwMsgS'); if (mm2) mm2.textContent = '복사했어요'; }, function () {}); return; }
     var ab = e.target.closest('[data-asg]'); if (ab && members[selected]) { var mm = members[selected], k = ab.getAttribute('data-asg'); doAssign(mm, k === 'me' ? cur.acct : k === 'clear' ? null : ($('asgSel').value || null)); return; }
     var dc = e.target.closest('[data-d]'); if (dc) { selDate = dc.getAttribute('data-d'); fbNote = ''; renderDetail(members[selected]); return; }
     var big = e.target.closest('[data-big]'); if (big && PH[big.getAttribute('data-big')]) { $('lbImg').src = PH[big.getAttribute('data-big')].img; $('lb').hidden = false; return; }
@@ -2257,6 +2082,7 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
         muscle: numField('q_muscle', 5, 100, '골격근량'), body_fat: numField('q_bf', 2, 70, '체지방률'),
         trained: nn(S.trained), cond: nn(S.cond), fatigue: nn(S.fatigue), stress: nn(S.stress),
         pain: encPain(), pain_level: nn(topLevel(S.painL, S.pain)),
+        workout_min: S.trained === 'rest' ? null : (function () { var x = numField('q_wmin', 1, 600, '운동 시간'); return x == null ? null : Math.round(x); })(),
         workouts: S.trained === 'rest' ? [] : workouts.filter(function (w) { return String(w.n).trim(); }).map(function (w) { return { n: String(w.n).slice(0, 40), kg: nn(w.kg), s: nn(w.s), r: nn(w.r) }; }),
         meals: mealsForSave(),
         tot: { kcal: Math.round(res.t.kcal), carb: Math.round(res.t.carb * 10) / 10, prot: Math.round(res.t.prot * 10) / 10, fat: Math.round(res.t.fat * 10) / 10 },
@@ -2267,6 +2093,7 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
     var base = (formDate === todayKey ? '' : dayLabel(formDate) + ' 기록을 ') + '제출했어요. (' + pr.done + '/' + pr.total + '개 항목)';
     try {
       var up = await sb.from('daily_records').upsert(row, { onConflict: 'member_id,record_date' });
+      if (up.error && /workout_min/.test(String(up.error.message || ''))) { var row2 = Object.assign({}, row); delete row2.workout_min; up = await sb.from('daily_records').upsert(row2, { onConflict: 'member_id,record_date' }); if (!up.error && row.workout_min != null) base += ' (운동 시간은 아직 저장 기능이 켜지지 않아 빠졌어요. 관리자에게 알려 주세요.)'; }
       if (up.error) throw up.error;
       var failed = await savePhotos();
       $('subDoneText').textContent = failed ? base + ' 다만 사진 ' + failed + '장은 저장하지 못했어요. 다시 제출해 주세요.' : base + ' 담당 트레이너가 확인해요.';
@@ -2279,7 +2106,7 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
 
 
   /* ---------- 작성 중 임시 저장 (이 기기에만 보관, 제출하면 지움) ---------- */
-  var draftTimer = null, DRAFT_FIELDS = ['q_weight', 'q_sleep', 'q_steps', 'q_water', 'q_muscle', 'q_bf'];
+  var draftTimer = null, DRAFT_FIELDS = ['q_weight', 'q_sleep', 'q_steps', 'q_water', 'q_muscle', 'q_bf', 'q_wmin'];
   var draftKey = function () { return cur ? 'ardor_draft_' + cur.acct : null; };
   /* 사진은 용량이 커서 localStorage 대신 IndexedDB 에 임시 보관한다 (이 기기, 오늘만) */
   function idbRun(mode, fn) {
@@ -2385,7 +2212,7 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
     }
   }
   function rowToDoc(r) {
-    return { acct: r.member_id, date: r.record_date, at: r.updated_at, status: r.status, weight: r.weight, sleep: r.sleep, steps: r.steps, water: r.water, muscle: r.muscle, bf: r.body_fat, trained: r.trained, workouts: r.workouts || [], cond: r.cond, fatigue: r.fatigue, stress: r.stress, pain: parsePain(r.pain, r.pain_level).names, painL: parsePain(r.pain, r.pain_level).lv, painI: r.pain_level, goal: r.goal, meals: r.meals || [], tot: r.tot };
+    return { acct: r.member_id, date: r.record_date, at: r.updated_at, status: r.status, weight: r.weight, sleep: r.sleep, steps: r.steps, water: r.water, muscle: r.muscle, bf: r.body_fat, trained: r.trained, wmin: r.workout_min == null ? null : +r.workout_min, workouts: r.workouts || [], cond: r.cond, fatigue: r.fatigue, stress: r.stress, pain: parsePain(r.pain, r.pain_level).names, painL: parsePain(r.pain, r.pain_level).lv, painI: r.pain_level, goal: r.goal, meals: r.meals || [], tot: r.tot };
   }
   function applyRecord(row) {
     var d = rowToDoc(row), mem = memberByAcct(d.acct), idx = keyIdx(d.date);
@@ -2417,9 +2244,7 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
       if (!cur || cur.acct !== uid) return;
       for (i = 0; i < rs.length; i++) if (rs[i].error) throw rs[i].error;
       var selUid = selected != null && members[selected] ? members[selected].acct : null;
-      var byId = {}; rs[0].data.forEach(function (p) { byId[p.id] = p; }); PROF = byId;
-      if (staff) { var eb = await sb.from('profiles').select('id,extra_branches'); if (!eb.error && eb.data) eb.data.forEach(function (x) { if (PROF[x.id]) PROF[x.id].extra = x.extra_branches || []; }); multiBranchUI(); }
-      renderApply();
+      var byId = {}; rs[0].data.forEach(function (p) { byId[p.id] = p; }); PROF = byId; renderApply();
       members = rs[0].data.filter(function (p) { return staff ? p.role === 'member' : p.id === uid; }).map(buildMember);
       rs[1].data.forEach(applyRecord);
       if (cur.role === 'member' && !formReady) { formReady = true; var me = curMember(); if (me && me.goal) setGoalFields(me.goal); renderAll(); applyDraft(null); }
@@ -2599,7 +2424,6 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
     btn.disabled = false;
   });
   $('logoutBtn').addEventListener('click', function () { saveDraft(); leave(false); });
-  $('pwSave').addEventListener('click', changeMyPw);
 
   /* ---------- 초대 링크와 가입 ---------- */
   var inviteLink = function (t, role) { return location.origin + (role && role !== 'member' ? '/staff' : '/') + '#j-' + t; };
@@ -2676,7 +2500,7 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
     var name = $('inv_name').value.trim(); $('invMsg').textContent = '';
     if (!name) { $('invMsg').textContent = '이름을 입력해 주세요.'; return; }
     if (!sb || !cur) return;
-    var admin = cur.admin, multi = !admin && (cur.extra || []).length > 0, role = admin ? $('inv_role').value : 'member', r = await sb.rpc('create_invite', { p_name: name, p_role: role, p_branch: (admin || multi) ? $('inv_branch').value : null });
+    var admin = cur.admin, role = admin ? $('inv_role').value : 'member', r = await sb.rpc('create_invite', { p_name: name, p_role: role, p_branch: admin ? $('inv_branch').value : null });
     if (r.error || !r.data) { $('invMsg').textContent = '링크를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.'; return; }
     $('inv_name').value = ''; showLink(r.data, name, role); $('invMsg').textContent = '링크를 만들었어요. 복사해서 보내 주세요.'; scheduleReload();
   });
@@ -2735,14 +2559,14 @@ var EXDB = [["벤치프레스", "가슴"], ["인클라인 벤치프레스", "가
   }
   function recFromDoc(d) {
     var ms = (d.meals || []).map(function (m) { var its = itemsOf(m), t = sumItems(its); return { slot: m.slot, note: m.note || '', full: m.full >= 1 && m.full <= 5 ? m.full : null, items: its, kcal: t.kcal, carb: t.carb, prot: t.prot, fat: t.fat }; });
-    return { status: d.status, weight: d.weight, sleep: d.sleep, steps: d.steps, water: d.water, muscle: d.muscle, bf: d.bf, trained: d.trained, workouts: d.workouts || [], cond: d.cond, fatigue: d.fatigue, stress: d.stress, pain: d.pain || [], painL: d.painL || {}, painI: d.painI, meals: ms, tot: d.tot || sumMeals(ms), goal: d.goal && d.goal.kcal ? d.goal : DEFAULT_GOAL };
+    return { status: d.status, weight: d.weight, sleep: d.sleep, steps: d.steps, water: d.water, muscle: d.muscle, bf: d.bf, trained: d.trained, wmin: d.wmin == null ? null : d.wmin, workouts: d.workouts || [], cond: d.cond, fatigue: d.fatigue, stress: d.stress, pain: d.pain || [], painL: d.painL || {}, painI: d.painI, meals: ms, tot: d.tot || sumMeals(ms), goal: d.goal && d.goal.kcal ? d.goal : DEFAULT_GOAL };
   }
   function restoreForm(d) {
     resetMember();
     var n2 = function (v) { return v == null ? null : v; };
     S.trained = n2(d.trained); S.cond = n2(d.cond); S.fatigue = n2(d.fatigue); S.stress = n2(d.stress); S.pain = (d.pain || []).slice(); S.painI = null; S.painL = Object.assign({}, d.painL || {});
     workouts = (d.workouts || []).map(function (w) { return { n: w.n, kg: w.kg, s: w.s, r: w.r }; });
-    setField('q_weight', d.weight); setField('q_sleep', d.sleep); setField('q_steps', d.steps); setField('q_water', d.water); setField('q_muscle', d.muscle); setField('q_bf', d.bf);
+    setField('q_weight', d.weight); setField('q_sleep', d.sleep); setField('q_steps', d.steps); setField('q_water', d.water); setField('q_muscle', d.muscle); setField('q_bf', d.bf); setField('q_wmin', d.wmin);
     if (d.goal && d.goal.kcal) setGoalFields(d.goal);
     (d.meals || []).forEach(function (m) {
       var i = SLOTS.indexOf(m.slot); if (i < 0) return;
