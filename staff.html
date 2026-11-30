@@ -248,6 +248,10 @@ button.stat[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--accent); }
 .exres button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .exres .none { padding: 12px 14px; font-size: 14px; color: var(--ink-2); }
 .wk-head { font-size: 12px; color: var(--ink-2); }
+.wk-row.tm { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.9fr) 32px; }
+.exgen { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; }
+.exgen-b { display: flex; gap: 8px; flex-wrap: wrap; }
+.exgen-h { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
 .x { border: 0; background: transparent; color: var(--ink-2); font-size: 18px; cursor: pointer; height: 40px; }
 
 .q { display: flex; flex-direction: column; gap: 6px; }
@@ -699,9 +703,10 @@ body.pre-auth { padding-block: 0 40px; }
     <div class="opts" id="trained"></div>
     <div class="wmin" id="wminBox">
       <div class="f"><label for="q_wmin">오늘 운동 시간</label><div class="inp"><input id="q_wmin" type="number" inputmode="numeric" min="1" max="600" placeholder="예: 60"><span class="u">분</span></div></div>
-      <div class="exc" id="wminChips" role="group" aria-label="운동 시간 빠른 선택"><button type="button" class="chip" data-wm="30">30분</button><button type="button" class="chip" data-wm="45">45분</button><button type="button" class="chip" data-wm="60">60분</button><button type="button" class="chip" data-wm="90">90분</button><button type="button" class="chip" data-wm="120">120분</button></div>
+      <div class="exc" id="wminChips" role="group" aria-label="운동 시간 빠른 선택"><button type="button" class="chip" data-wm="30">30분</button><button type="button" class="chip" data-wm="50">50분</button><button type="button" class="chip" data-wm="60">60분</button><button type="button" class="chip" data-wm="90">90분</button><button type="button" class="chip" data-wm="120">120분</button></div>
     </div>
     <div class="exbox" id="exBox">
+      <div class="exgen" id="exGen"><div class="exgen-b"><button type="button" class="chip" data-gen="상체 운동">상체 운동</button><button type="button" class="chip" data-gen="하체 운동">하체 운동</button></div><p class="exgen-h">어떤 운동을 했는지 잘 모르겠다면 이걸 골라요. 무게·세트 없이 운동한 시간만 적으면 돼요.</p></div>
       <input id="exQ" class="txt" type="search" autocomplete="off" enterkeyhint="search" placeholder="운동 검색 (예: 스쿼트, ㅅㅋㅌ)" aria-label="운동 종목 검색">
       <div class="exc" id="exCats"></div>
       <ul class="exres" id="exRes" hidden></ul>
@@ -1068,8 +1073,9 @@ body.pre-auth { padding-block: 0 40px; }
   function topLevel(lv, names) { var t = null; (names || Object.keys(lv)).forEach(function (n) { var i = LV.indexOf(lv[n]); if (i > LV.indexOf(t)) t = lv[n]; }); return t; }
   function painStr(r, sep) { return r.pain.map(function (n) { return n + (r.painL && r.painL[n] ? '(' + r.painL[n] + ')' : ''); }).join(sep || '·'); }
   function renderWk() {
-    var h = '<div class="wk-row wk-head"><span>운동</span><span>무게(kg)</span><span>갯수</span><span>세트</span><span></span></div>';
+    var h = workouts.some(function (w) { return !w.tm; }) ? '<div class="wk-row wk-head"><span>운동</span><span>무게(kg)</span><span>갯수</span><span>세트</span><span></span></div>' : '';
     workouts.forEach(function (w, i) {
+      if (w.tm) { h += '<div class="wk-row tm" data-i="' + i + '"><input class="txt" data-f="n" aria-label="운동" value="' + esc(w.n) + '" placeholder="운동"><input class="nt" data-f="m" type="number" inputmode="numeric" min="1" max="600" aria-label="운동한 시간(분)" value="' + esc(w.m) + '" placeholder="시간(분)"><button type="button" class="x" data-act="rmwk" aria-label="종목 삭제">×</button></div>'; return; }
       h += '<div class="wk-row" data-i="' + i + '">' +
         '<input class="txt" data-f="n" aria-label="운동" value="' + esc(w.n) + '" placeholder="운동">' +
         '<input class="nt" data-f="kg" type="number" inputmode="decimal" aria-label="무게" value="' + esc(w.kg) + '" placeholder="선택">' +
@@ -1105,13 +1111,16 @@ body.pre-auth { padding-block: 0 40px; }
     ul.innerHTML = list.length ? list.map(function (x) { return '<li><button type="button" data-ex="' + esc(x[0]) + '"><span>' + esc(x[0]) + '</span><small>' + x[1] + (x[2] ? '·' + x[2] : '') + '</small></button></li>'; }).join('')
       : '<li class="none">찾는 운동이 없어요. 아래 "+ 종목 추가"로 직접 적어도 돼요.</li>';
   }
+  var TM_GEN = ['상체 운동', '하체 운동'];
+  function isTm(name) { if (TM_GEN.indexOf(name) >= 0) return true; for (var i = 0; i < EXDB.length; i++) if (EXDB[i][0] === name) return EXDB[i][1] === '유산소'; return false; }
   function addEx(name) {
-    var last = workouts[workouts.length - 1];
-    if (last && !String(last.n).trim() && last.kg === '' && last.s === '' && last.r === '') last.n = name; else workouts.push({ n: name, kg: '', s: '', r: '' });
-    renderWk(); $('exMsg').textContent = '추가했어요: ' + name + ' · 아래에 무게, 갯수, 세트를 적어 주세요.';
+    var last = workouts[workouts.length - 1], tm = isTm(name);
+    if (last && !String(last.n).trim() && last.kg === '' && last.s === '' && last.r === '' && !last.m) { last.n = name; last.tm = tm; } else workouts.push({ n: name, kg: '', s: '', r: '', tm: tm, m: '' });
+    renderWk(); $('exMsg').textContent = '추가했어요: ' + name + (tm ? ' · 아래에 운동한 시간(분)을 적어 주세요.' : ' · 아래에 무게, 갯수, 세트를 적어 주세요.');
     $('exQ').value = ''; renderEx();
-    var rows = $('wk').querySelectorAll('.wk-row[data-i]'), lr = rows[rows.length - 1]; if (lr) { var f = lr.querySelector('[data-f="kg"]'); if (f) f.focus(); }
+    var rows = $('wk').querySelectorAll('.wk-row[data-i]'), lr = rows[rows.length - 1]; if (lr) { var f = lr.querySelector(tm ? '[data-f="m"]' : '[data-f="kg"]'); if (f) f.focus(); }
   }
+  $('exGen').addEventListener('click', function (e) { var b = e.target.closest('button[data-gen]'); if (!b) return; e.stopPropagation(); addEx(b.getAttribute('data-gen')); });
   $('wminChips').addEventListener('click', function (e) { var b = e.target.closest('button[data-wm]'); if (!b) return; e.stopPropagation(); setField('q_wmin', b.getAttribute('data-wm')); $('q_wmin').dispatchEvent(new Event('input', { bubbles: true })); });
   $('exQ').addEventListener('input', renderEx);
   $('exCats').addEventListener('click', function (e) {
@@ -1722,7 +1731,7 @@ body.pre-auth { padding-block: 0 40px; }
       renderPain(); refresh(); return;
     }
     if (par.classList.contains('pi')) { var pp = par.parentElement.getAttribute('data-p'); if (S.painL[pp] === v) delete S.painL[pp]; else S.painL[pp] = v; renderPain(); refresh(); return; }
-    if (b.id === 'addWk') { workouts.push({ n: '', kg: '', s: '', r: '' }); renderWk(); return; }
+    if (b.id === 'addWk') { workouts.push({ n: '', kg: '', s: '', r: '', tm: false, m: '' }); renderWk(); return; }
     if (b.id === 'fbSeen') { markFbSeen(); return; }
     if (b.id === 'fbGo') { if (myFb().some(function (f) { return f.date === todayKey; })) showTab('meal'); else { var pe = $('fbPast'); if (pe && !pe.hidden && pe.scrollIntoView) pe.scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
     var act = b.getAttribute('data-act');
@@ -1755,7 +1764,7 @@ body.pre-auth { padding-block: 0 40px; }
   mv.addEventListener('input', function (e) {
     scheduleDraft();
     var t = e.target, f = t.getAttribute('data-f');
-    if (f === 'n' || f === 'kg' || f === 's' || f === 'r') { workouts[+t.closest('.wk-row').getAttribute('data-i')][f] = t.value; return; }
+    if (f === 'n' || f === 'kg' || f === 's' || f === 'r' || f === 'm') { workouts[+t.closest('.wk-row').getAttribute('data-i')][f] = t.value; return; }
     if (f === 'note') { meals[+t.closest('.meal').getAttribute('data-i')].note = t.value; return; }
     if (f === 'qty') { updItem(+t.closest('.meal').getAttribute('data-i'), +t.closest('.it').getAttribute('data-ii'), t.value, null); return; }
     if (t.id === 'cu_sh' && PK.cu) { PK.cu.sh = t.checked; return; }
@@ -2029,7 +2038,7 @@ body.pre-auth { padding-block: 0 40px; }
         '<div class="kv"><span>물 섭취</span><b>' + (r.water ? r.water + ' L' : '–') + '</b></div>' +
         (r.muscle || r.bf ? '<div class="kv"><span>인바디</span><b>' + (r.muscle ? '골격근 ' + r.muscle + 'kg ' : '') + (r.bf ? '체지방 ' + r.bf + '%' : '') + '</b></div>' : '') + '</div>' +
         '<div class="blk"><h3>운동</h3><div class="kv"><span>오늘</span><b>' + trainedTxt(r.trained) + (r.wmin ? ' · ' + r.wmin + '분' : '') + '</b></div>' +
-        (r.workouts && r.workouts.length ? r.workouts.map(function (w) { return '<div class="kv"><span>' + esc(w.n) + '</span><b>' + (w.kg ? esc(w.kg) + 'kg · ' : '') + esc(w.r) + '개 × ' + esc(w.s) + '세트</b></div>'; }).join('') : '<p class="empty">세트 기록은 없어요.</p>') + '</div>' +
+        (r.workouts && r.workouts.length ? r.workouts.map(function (w) { if (w.tm) return '<div class="kv"><span>' + esc(w.n) + '</span><b>' + (w.m ? esc(w.m) + '분' : '시간 미입력') + '</b></div>'; return '<div class="kv"><span>' + esc(w.n) + '</span><b>' + (w.kg ? esc(w.kg) + 'kg · ' : '') + esc(w.r) + '개 × ' + esc(w.s) + '세트</b></div>'; }).join('') : '<p class="empty">세트 기록은 없어요.</p>') + '</div>' +
         '<div class="blk"><h3>몸 상태</h3>' +
         '<div class="kv"><span>컨디션</span>' + dots(r.cond, 'cond') + '</div>' +
         '<div class="kv"><span>피로도</span>' + dots(r.fatigue, 'fat') + '</div>' +
@@ -2148,7 +2157,7 @@ body.pre-auth { padding-block: 0 40px; }
         trained: nn(S.trained), cond: nn(S.cond), fatigue: nn(S.fatigue), stress: nn(S.stress),
         pain: encPain(), pain_level: nn(topLevel(S.painL, S.pain)),
         workout_min: S.trained === 'rest' ? null : (function () { var x = numField('q_wmin', 1, 600, '운동 시간'); return x == null ? null : Math.round(x); })(),
-        workouts: S.trained === 'rest' ? [] : workouts.filter(function (w) { return String(w.n).trim(); }).map(function (w) { return { n: String(w.n).slice(0, 40), kg: nn(w.kg), s: nn(w.s), r: nn(w.r) }; }),
+        workouts: S.trained === 'rest' ? [] : workouts.filter(function (w) { return String(w.n).trim(); }).map(function (w) { if (w.tm) { var mm = w.m === '' || w.m == null ? null : Math.max(1, Math.min(600, Math.round(+w.m))); return { n: String(w.n).slice(0, 40), tm: 1, m: isFinite(mm) ? mm : null }; } return { n: String(w.n).slice(0, 40), kg: nn(w.kg), s: nn(w.s), r: nn(w.r) }; }),
         meals: mealsForSave(),
         tot: { kcal: Math.round(res.t.kcal), carb: Math.round(res.t.carb * 10) / 10, prot: Math.round(res.t.prot * 10) / 10, fat: Math.round(res.t.fat * 10) / 10 },
         updated_at: new Date().toISOString()
@@ -2228,7 +2237,7 @@ body.pre-auth { padding-block: 0 40px; }
     S.cond = r5(ds.cond); S.fatigue = r5(ds.fatigue); S.stress = r5(ds.stress); S.painI = null;
     S.pain = (ds.pain || []).filter(function (p) { return PAINS.indexOf(p) >= 0; });
     S.painL = {}; S.pain.forEach(function (n) { var l = (ds.painL || {})[n] || (n !== '없음' ? ds.painI : null); if (LV.indexOf(l) >= 0 && n !== '없음') S.painL[n] = l; });
-    workouts = (d.workouts || []).slice(0, 30).map(function (w) { return { n: String(w.n || '').slice(0, 40), kg: w.kg == null ? '' : w.kg, s: w.s == null ? '' : w.s, r: w.r == null ? '' : w.r }; });
+    workouts = (d.workouts || []).slice(0, 30).map(function (w) { return { n: String(w.n || '').slice(0, 40), kg: w.kg == null ? '' : w.kg, s: w.s == null ? '' : w.s, r: w.r == null ? '' : w.r, tm: !!w.tm, m: w.m == null ? '' : w.m }; });
     DRAFT_FIELDS.forEach(function (id) { setField(id, d.f && d.f[id] != null && d.f[id] !== '' ? d.f[id] : ''); });
     (d.meals || []).forEach(function (m, i) {
       if (!meals[i] || !m) return;
@@ -2630,7 +2639,7 @@ body.pre-auth { padding-block: 0 40px; }
     resetMember();
     var n2 = function (v) { return v == null ? null : v; };
     S.trained = n2(d.trained); S.cond = n2(d.cond); S.fatigue = n2(d.fatigue); S.stress = n2(d.stress); S.pain = (d.pain || []).slice(); S.painI = null; S.painL = Object.assign({}, d.painL || {});
-    workouts = (d.workouts || []).map(function (w) { return { n: w.n, kg: w.kg, s: w.s, r: w.r }; });
+    workouts = (d.workouts || []).map(function (w) { return { n: w.n, kg: w.kg == null ? '' : w.kg, s: w.s == null ? '' : w.s, r: w.r == null ? '' : w.r, tm: !!w.tm, m: w.m == null ? '' : w.m }; });
     setField('q_weight', d.weight); setField('q_sleep', d.sleep); setField('q_steps', d.steps); setField('q_water', d.water); setField('q_muscle', d.muscle); setField('q_bf', d.bf); setField('q_wmin', d.wmin);
     if (d.goal && d.goal.kcal) setGoalFields(d.goal);
     (d.meals || []).forEach(function (m) {
