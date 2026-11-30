@@ -222,9 +222,15 @@ body.has-tabs { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 .opt[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 700; }
 
 .wk { display: flex; flex-direction: column; gap: 8px; }
-.wk-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, .9fr) minmax(0, .65fr) minmax(0, .65fr) 32px; gap: 6px; align-items: center; }
-.wk-row .txt, .wk-row .nt { height: 40px; padding: 0 8px; font-size: 16px; min-width: 0; }
-.wk-row .nt { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; font: 600 17px var(--display); width: 100%; text-align: center; }
+.wk-row { padding: 10px 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.wk-top { display: flex; align-items: center; gap: 8px; }
+.wk-top .txt { flex: 1; min-width: 0; height: 42px; padding: 0 12px; font-size: 16px; font-weight: 600; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+.wk-top .x { flex: 0 0 32px; }
+.wk-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.wk-fields.one { grid-template-columns: minmax(0, 1fr); }
+.wk-f { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.wk-f > span { font-size: 12px; color: var(--ink-2); padding-left: 2px; }
+.wk-f .nt { height: 42px; padding: 0 8px; min-width: 0; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; font: 600 17px var(--display); width: 100%; text-align: center; }
 .goalv { display: grid; grid-template-columns: 1fr; gap: 4px; }
 .goalv .kv b { font-variant-numeric: tabular-nums; }
 .brand-wrap { display: flex; flex-direction: column; gap: 3px; }
@@ -247,8 +253,6 @@ button.stat[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--accent); }
 .exres button small { color: var(--ink-2); font-size: 12px; }
 .exres button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .exres .none { padding: 12px 14px; font-size: 14px; color: var(--ink-2); }
-.wk-head { font-size: 12px; color: var(--ink-2); }
-.wk-row.tm { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.9fr) 32px; }
 .exgen { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; }
 .exgen-b { display: flex; gap: 8px; flex-wrap: wrap; }
 .exgen-h { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
@@ -1073,15 +1077,11 @@ body.pre-auth { padding-block: 0 40px; }
   function topLevel(lv, names) { var t = null; (names || Object.keys(lv)).forEach(function (n) { var i = LV.indexOf(lv[n]); if (i > LV.indexOf(t)) t = lv[n]; }); return t; }
   function painStr(r, sep) { return r.pain.map(function (n) { return n + (r.painL && r.painL[n] ? '(' + r.painL[n] + ')' : ''); }).join(sep || '·'); }
   function renderWk() {
-    var h = workouts.some(function (w) { return !w.tm; }) ? '<div class="wk-row wk-head"><span>운동</span><span>무게(kg)</span><span>갯수</span><span>세트</span><span></span></div>' : '';
+    var h = '', fld = function (f, label, v, mode, ph) { return '<label class="wk-f"><span>' + label + '</span><input class="nt" data-f="' + f + '" type="number" inputmode="' + mode + '" value="' + esc(v) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>'; };
     workouts.forEach(function (w, i) {
-      if (w.tm) { h += '<div class="wk-row tm" data-i="' + i + '"><input class="txt" data-f="n" aria-label="운동" value="' + esc(w.n) + '" placeholder="운동"><input class="nt" data-f="m" type="number" inputmode="numeric" min="1" max="600" aria-label="운동한 시간(분)" value="' + esc(w.m) + '" placeholder="시간(분)"><button type="button" class="x" data-act="rmwk" aria-label="종목 삭제">×</button></div>'; return; }
-      h += '<div class="wk-row" data-i="' + i + '">' +
-        '<input class="txt" data-f="n" aria-label="운동" value="' + esc(w.n) + '" placeholder="운동">' +
-        '<input class="nt" data-f="kg" type="number" inputmode="decimal" aria-label="무게" value="' + esc(w.kg) + '" placeholder="선택">' +
-        '<input class="nt" data-f="r" type="number" inputmode="numeric" aria-label="갯수" value="' + esc(w.r) + '">' +
-        '<input class="nt" data-f="s" type="number" inputmode="numeric" aria-label="세트" value="' + esc(w.s) + '">' +
-        '<button type="button" class="x" data-act="rmwk" aria-label="종목 삭제">×</button></div>';
+      h += '<div class="wk-row' + (w.tm ? ' tm' : '') + '" data-i="' + i + '"><div class="wk-top"><input class="txt" data-f="n" aria-label="운동" value="' + esc(w.n) + '" placeholder="운동 이름"><button type="button" class="x" data-act="rmwk" aria-label="종목 삭제">×</button></div>' +
+        (w.tm ? '<div class="wk-fields one">' + fld('m', '운동한 시간(분)', w.m, 'numeric', '예: 30') + '</div>'
+          : '<div class="wk-fields">' + fld('kg', '무게(kg)', w.kg, 'decimal', '선택') + fld('r', '갯수', w.r, 'numeric', '') + fld('s', '세트', w.s, 'numeric', '') + '</div>') + '</div>';
     });
     $('wk').innerHTML = workouts.length ? h : '<p class="hint">종목을 추가해서 오늘 한 운동을 기록해요.</p>';
   }
