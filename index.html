@@ -703,7 +703,7 @@ body.pre-auth { padding-block: 0 40px; }
 </div>
 <div class="pane" data-pane="wk" hidden>
 <section class="sec" aria-labelledby="h-wk">
-    <div class="sec-h"><h2 id="h-wk">운동</h2><p>오늘 어떻게 운동했는지 골라 주세요.</p></div>
+    <div class="sec-h"><h2 id="h-wk">운동</h2><p>오늘 어떻게 운동했는지 골라 주세요. PT와 개인 운동을 둘 다 골라도 돼요.</p></div>
     <div class="opts" id="trained"></div>
     <div class="wmin" id="wminBox">
       <div class="f"><label for="q_wmin">오늘 운동 시간</label><div class="inp"><input id="q_wmin" type="number" inputmode="numeric" min="1" max="600" placeholder="예: 60"><span class="u">분</span></div></div>
@@ -1020,7 +1020,7 @@ body.pre-auth { padding-block: 0 40px; }
   /* 선택 버튼들 */
   var TR = [['pt', 'PT 수업'], ['self', '개인 운동'], ['rest', '쉬는 날']];
   function renderTrained() {
-    $('trained').innerHTML = TR.map(function (o) { return '<button type="button" class="opt" data-v="' + o[0] + '" aria-pressed="' + (S.trained === o[0]) + '">' + o[1] + '</button>'; }).join('');
+    $('trained').innerHTML = TR.map(function (o) { return '<button type="button" class="opt" data-v="' + o[0] + '" aria-pressed="' + (S.trained === o[0] || (S.trained === 'both' && (o[0] === 'pt' || o[0] === 'self'))) + '">' + o[1] + '</button>'; }).join('');
     $('wk').hidden = $('addWk').hidden = $('exBox').hidden = $('wminBox').hidden = S.trained === 'rest';
   }
   /* 얼굴 표정 (포만감·스트레스) */
@@ -1721,7 +1721,12 @@ body.pre-auth { padding-block: 0 40px; }
     var b = e.target.closest('button'); if (!b) return;
     var par = b.parentElement, v = b.getAttribute('data-v');
     if (par.getAttribute('data-mk') === 'full') { var fm = meals[+b.closest('.meal').getAttribute('data-i')]; fm.full = fm.full === +v ? null : +v; par.innerHTML = facesHTML(FULL_FACES, fm.full, '포만감'); return; }
-    if (par.id === 'trained') { S.trained = v; renderTrained(); refresh(); return; }
+    if (par.id === 'trained') {
+      var cu = S.trained, hasPt = cu === 'pt' || cu === 'both', hasSelf = cu === 'self' || cu === 'both';
+      if (v === 'rest') S.trained = 'rest';
+      else { if (v === 'pt') hasPt = !hasPt; else hasSelf = !hasSelf; S.trained = hasPt && hasSelf ? 'both' : hasPt ? 'pt' : hasSelf ? 'self' : null; }
+      renderTrained(); refresh(); return;
+    }
     if (par.classList.contains('rate')) { var k = par.getAttribute('data-k'); S[k] = S[k] === +v ? null : +v; renderRates(); refresh(); return; }
     if (par.id === 'pain') {
       if (v === '없음') S.pain = S.pain.indexOf('없음') >= 0 ? [] : ['없음'];
@@ -1932,7 +1937,7 @@ body.pre-auth { padding-block: 0 40px; }
   function legend(items) { return '<div class="legend">' + items.map(function (i) { return '<span><i class="' + (i.sq ? 'sq' : '') + '" style="background:' + i.c + '"></i>' + i.t + '</span>'; }).join('') + '</div>'; }
 
   /* ---------- 직원 상세 ---------- */
-  function trainedTxt(t) { return t === 'pt' ? 'PT 수업' : t === 'self' ? '개인 운동' : t === 'rest' ? '쉬는 날' : '–'; }
+  function trainedTxt(t) { return t === 'both' ? 'PT 수업 + 개인 운동' : t === 'pt' ? 'PT 수업' : t === 'self' ? '개인 운동' : t === 'rest' ? '쉬는 날' : '–'; }
   var NO_TRAINER_COL = false, rejectArm = null;
   function renderApply() {
     var box = $('applyBox'); if (!box) return;
@@ -2166,6 +2171,7 @@ body.pre-auth { padding-block: 0 40px; }
     var base = (formDate === todayKey ? '' : dayLabel(formDate) + ' 기록을 ') + '제출했어요. (' + pr.done + '/' + pr.total + '개 항목)';
     try {
       var up = await sb.from('daily_records').upsert(row, { onConflict: 'member_id,record_date' });
+      if (up.error && row.trained === 'both' && /trained|check constraint/i.test(String(up.error.message || ''))) { var row3 = Object.assign({}, row, { trained: 'pt' }); up = await sb.from('daily_records').upsert(row3, { onConflict: 'member_id,record_date' }); if (!up.error) base += ' (PT와 개인 운동 동시 선택은 아직 저장 기능이 켜지지 않아 PT로 저장됐어요. 관리자에게 알려 주세요.)'; }
       if (up.error && /workout_min/.test(String(up.error.message || ''))) { var row2 = Object.assign({}, row); delete row2.workout_min; up = await sb.from('daily_records').upsert(row2, { onConflict: 'member_id,record_date' }); if (!up.error && row.workout_min != null) base += ' (운동 시간은 아직 저장 기능이 켜지지 않아 빠졌어요. 관리자에게 알려 주세요.)'; }
       if (up.error) throw up.error;
       var failed = await savePhotos();
@@ -2232,7 +2238,7 @@ body.pre-auth { padding-block: 0 40px; }
     try { d = JSON.parse(raw); } catch (e) { clearDraft(); return false; }
     if (!d || d.date !== todayKey || !(d.at > (serverAt ? Date.parse(serverAt) || 0 : 0))) { clearDraft(); return false; }
     var r5 = function (v) { v = +v; return v >= 1 && v <= 5 ? v : null; }, ds = d.S || {};
-    S.trained = ['pt', 'self', 'rest'].indexOf(ds.trained) >= 0 ? ds.trained : null;
+    S.trained = ['pt', 'self', 'both', 'rest'].indexOf(ds.trained) >= 0 ? ds.trained : null;
     S.cond = r5(ds.cond); S.fatigue = r5(ds.fatigue); S.stress = r5(ds.stress); S.painI = null;
     S.pain = (ds.pain || []).filter(function (p) { return PAINS.indexOf(p) >= 0; });
     S.painL = {}; S.pain.forEach(function (n) { var l = (ds.painL || {})[n] || (n !== '없음' ? ds.painI : null); if (LV.indexOf(l) >= 0 && n !== '없음') S.painL[n] = l; });
