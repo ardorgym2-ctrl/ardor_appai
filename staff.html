@@ -332,6 +332,11 @@ button.stat[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--accent); }
 .hint.ok { color: var(--ink); font-weight: 600; }
 .asg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 14px; }
 .asg select { height: 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); padding: 0 8px; font-size: 14px; }
+.pwbox { margin-top: 12px; }
+.pwbox .pwshow { margin: 10px 0 0; padding: 12px; border-radius: 12px; background: var(--bg); border: 1px dashed var(--accent); text-align: center; }
+.pwbox .pwshow b { display: block; font: 700 24px/1.3 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .08em; user-select: all; }
+.pwbox .pwshow small { color: var(--ink-2); }
+.tempbn { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #fff4e0; border: 1px solid #f1d29b; color: #5b3d00; font-size: 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .asg-msg { font-size: 13px; color: var(--ink-2); }
 .filters .sort { margin-left: auto; font-size: 12px; color: var(--ink-2); }
 .cols { display: none; font-size: 12px; color: var(--ink-2); padding: 0 14px 6px; }
@@ -638,6 +643,7 @@ body.pre-auth { padding-block: 0 40px; }
     </div>
   </section>
 
+  <div class="tempbn" id="tempBn" hidden><span>임시 비밀번호로 로그인했어요. 새 비밀번호로 바꿔 주세요.</span><button type="button" class="btn sm primary" id="tempBnGo">지금 바꾸기</button></div>
   <div class="fb-banner" id="fbBanner" hidden></div>
   <section id="fbPast" class="blk" hidden aria-label="지난 식단 피드백"></section>
 
@@ -777,6 +783,13 @@ body.pre-auth { padding-block: 0 40px; }
     <p class="hint" id="goalHint"></p>
     <div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="btn" id="goalCancel" style="flex:0 0 30%">취소</button><button type="button" class="btn primary" id="goalSave" style="flex:1">목표 저장</button></div>
     <p class="hint" id="goalSaved" aria-live="polite"></p>
+    </div>
+    <h3 class="sub" style="font-size:15px;font-weight:700;margin:26px 0 4px" id="h-pw">비밀번호 변경</h3>
+    <div class="blk" id="pwCard">
+      <div class="f"><label for="pw_new">새 비밀번호 (8자 이상)</label><div class="inp"><input id="pw_new" type="password" autocomplete="new-password" minlength="8"></div></div>
+      <div class="f" style="margin-top:8px"><label for="pw_new2">새 비밀번호 한 번 더</label><div class="inp"><input id="pw_new2" type="password" autocomplete="new-password" minlength="8"></div></div>
+      <button type="button" class="btn primary" id="pwSave" style="width:100%;margin-top:10px">비밀번호 바꾸기</button>
+      <p class="hint" id="pwMsg" role="status" aria-live="polite"></p>
     </div>
     <h3 class="sub" style="font-size:15px;font-weight:700;margin:26px 0 4px">자료 출처</h3>
     <p class="credit" style="margin-top:0">음식 영양성분 중 공공 데이터는 식품의약품안전처와 농촌진흥청이 공공데이터포털에 공개한 자료(저작자표시)를 이 앱에서 100g 기준으로 환산해 보여 드립니다. 실제 수치는 제품과 조리법에 따라 다를 수 있어요. <span id="foodCount"></span></p>
@@ -1651,6 +1664,26 @@ body.pre-auth { padding-block: 0 40px; }
     msg.textContent = '저장했어요. 홈 화면에 바로 반영돼요.'; renderGoalView(); setGoalEdit(false); renderDash(); refresh();
   });
   $('calcGo').addEventListener('click', calcGoal);
+  /* ---------- 비밀번호 변경 / 임시 비밀번호 ---------- */
+  async function refreshTempBn() {
+    try { var g = await sb.auth.getSession(), u = g && g.data && g.data.session && g.data.session.user; $('tempBn').hidden = !(cur && cur.role === 'member' && u && u.user_metadata && u.user_metadata.temp_pw === true); } catch (e) { }
+  }
+  $('tempBnGo').addEventListener('click', function () { showTab('settings'); var h = $('h-pw'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'start' }); setTimeout(function () { $('pw_new').focus(); }, 50); });
+  $('pwSave').addEventListener('click', async function () {
+    var a = $('pw_new').value, b = $('pw_new2').value, msg = $('pwMsg'), btn = $('pwSave');
+    if (a.length < 8) { msg.textContent = '비밀번호는 8자 이상으로 적어 주세요.'; return; }
+    if (a !== b) { msg.textContent = '두 칸이 서로 달라요. 다시 확인해 주세요.'; return; }
+    if (cur && a === cur.loginId) { msg.textContent = '아이디와 같은 비밀번호는 쓸 수 없어요.'; return; }
+    btn.disabled = true; msg.textContent = '바꾸는 중이에요…';
+    try {
+      var r = await sb.auth.updateUser({ password: a, data: { temp_pw: false } });
+      if (r.error) throw r.error;
+      $('pw_new').value = ''; $('pw_new2').value = ''; msg.textContent = '비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 쓰세요.'; $('tempBn').hidden = true;
+    } catch (err) {
+      var t = String((err && err.message) || ''); msg.textContent = /same|different/i.test(t) ? '지금 쓰는 비밀번호와 다른 비밀번호로 정해 주세요.' : /weak|short|at least/i.test(t) ? '비밀번호가 너무 짧거나 약해요. 더 길게 적어 주세요.' : '바꾸지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+    }
+    btn.disabled = false;
+  });
   $('goalEditBtn').addEventListener('click', function () { $('goalSaved').textContent = ''; setGoalEdit(true); });
   $('goalCancel').addEventListener('click', function () { $('goalSaved').textContent = ''; if (savedGoal()) setGoalEdit(false); else { setGoalFields(DEFAULT_GOAL); refresh(); } });
   function refresh() { if (typeof calcReady === 'function') calcReady(); renderGoalHint(); renderNutri(); renderProgress(); renderDash(); }
@@ -1936,6 +1969,28 @@ body.pre-auth { padding-block: 0 40px; }
     m.trainer = tid; renderDetail(m); scheduleReload();
   }
   var goalOpen = false;
+  var pwAsk = false, pwIssued = null;   /* pwIssued = {acct, pw} 발급 직후 한 번만 보여 줌 */
+  function pwBlock(m) {
+    if (!cur || cur.role === 'member') return '';
+    var h = '<div class="blk pwbox"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">비밀번호</h3>';
+    if (pwIssued && pwIssued.acct === m.acct) {
+      return h + '</div><div class="pwshow" role="status"><small>임시 비밀번호 (이 화면에서만 보여요)</small><b id="pwVal">' + esc(pwIssued.pw) + '</b></div><div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn sm" data-pwcopy="1">복사</button><button type="button" class="btn sm" data-pwdone="1">닫기</button></div><p class="hint" id="pwMsgS" role="status" aria-live="polite">회원에게 알려 주세요. 회원이 로그인하면 새 비밀번호로 바꾸라는 안내가 나와요. 기존 비밀번호는 더 이상 쓸 수 없어요.</p></div>';
+    }
+    if (pwAsk) return h + '</div><p class="hint" style="margin:8px 0 0">' + esc(m.name) + ' 회원의 비밀번호를 임시 비밀번호로 바꿀까요? 기존 비밀번호는 바로 쓸 수 없게 돼요.</p><div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn sm" data-pwno="1" style="flex:0 0 30%">취소</button><button type="button" class="btn sm primary" data-pwyes="1" style="flex:1">발급하기</button></div><p class="hint" id="pwMsgS" role="status" aria-live="polite"></p></div>';
+    return h + '<button type="button" class="btn sm" data-pwask="1">임시 비밀번호 발급</button></div><p class="hint" id="pwMsgS" role="status" aria-live="polite" style="margin:6px 0 0">비밀번호를 잊은 회원에게 임시 비밀번호를 만들어 줘요.</p></div>';
+  }
+  async function issueTempPw(m) {
+    var msg = $('pwMsgS'), yes = document.querySelector('[data-pwyes]'); if (yes) yes.disabled = true; if (msg) msg.textContent = '발급하는 중이에요…';
+    var out;
+    try { out = await sb.functions.invoke('issue-temp-password', { body: { member_id: m.acct } }); } catch (e) { out = { error: e }; }
+    var d = out && out.data, code = d && d.error ? d.error : '';
+    if (out && out.error && !code) code = 'network';
+    if (code || !d || !d.password) {
+      var map = { forbidden: '권한이 없어요. 내 회원이거나 담당 미지정인 같은 지점 회원인지 확인해 주세요.', not_member: '회원 계정만 발급할 수 있어요.', network: '발급하지 못했어요. 인터넷 연결을 확인하고, 처음 쓰는 거라면 대표님께 기능 설치를 요청해 주세요.' };
+      pwAsk = false; renderDetail(m); var m2 = $('pwMsgS'); if (m2) m2.textContent = map[code] || '발급하지 못했어요. 잠시 뒤 다시 시도해 주세요.'; return;
+    }
+    pwAsk = false; pwIssued = { acct: m.acct, pw: d.password }; renderDetail(m);
+  }
   function goalBlock(m) {
     var g = m.goal || DEFAULT_GOAL, f = function (id, label, u, v, step) { return '<div class="f"><label for="' + id + '">' + label + '</label><div class="inp"><input id="' + id + '" type="number" inputmode="decimal" step="' + step + '" min="0" value="' + (v == null ? '' : v) + '"><span class="u">' + u + '</span></div></div>'; };
     if (!goalOpen) return '<div class="blk" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">회원 목표</h3><button type="button" class="btn sm" data-goalopen="1">목표 설정·수정</button></div><p class="hint" style="margin:6px 0 0">하루 ' + n0(g.kcal) + 'kcal · 탄 ' + n0(g.carb) + 'g · 단 ' + n0(g.prot) + 'g · 지 ' + n0(g.fat) + 'g' + (g.sw || g.tw ? ' · 체중 ' + (g.sw ? n1(g.sw) : '–') + ' → ' + (g.tw ? n1(g.tw) : '–') + 'kg' : '') + '</p></div>';
@@ -1986,7 +2041,7 @@ body.pre-auth { padding-block: 0 40px; }
           '<div class="kv"><span>목표 대비</span><b>칼로리 ' + Math.round(p.k * 100) + '% · 단백질 ' + Math.round(p.p * 100) + '%</b></div>' +
           advice(r.tot, m.pgoal || r.goal || DEFAULT_GOAL, r.meals.length).map(function (a) { return '<div style="display:flex;gap:8px;font-size:13px"><span class="pill ' + a.tone + '" style="flex:none">' + a.label + '</span><span>' + a.text + '</span></div>'; }).join('') : '<p class="empty">오늘 올라온 식단이 없어요.</p>') + '</div></div>';
     }
-    h = h.replace('</div></div>', '</div></div>' + assignBlock(m) + goalBlock(m));
+    h = h.replace('</div></div>', '</div></div>' + assignBlock(m) + goalBlock(m) + pwBlock(m));
     h += mealsSection(m);
     h += intakeBlock(m);
     h += '<h2 class="sec-t">최근 7일 추이</h2><div class="charts">' +
@@ -2007,9 +2062,19 @@ body.pre-auth { padding-block: 0 40px; }
     renderStaffList(); var t = $('filters'); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   $('filters').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { staffFilter = b.getAttribute('data-f'); renderStaffList(); } });
-  $('rows').addEventListener('click', function (e) { var b = e.target.closest('.row'); if (b) { goalOpen = false; selected = +b.getAttribute('data-id'); selDate = todayKey; fbNote = ''; renderStaff(); window.scrollTo(0, 0); } });
+  $('rows').addEventListener('click', function (e) { var b = e.target.closest('.row'); if (b) { goalOpen = false; pwIssued = null; pwAsk = false; selected = +b.getAttribute('data-id'); selDate = todayKey; fbNote = ''; renderStaff(); window.scrollTo(0, 0); } });
   $('staffDetail').addEventListener('click', function (e) {
-    if (e.target.id === 'backBtn') { selected = null; renderStaff(); return; }
+    if (e.target.id === 'backBtn') { selected = null; pwIssued = null; pwAsk = false; renderStaff(); return; }
+    var pk = e.target.closest('[data-pwask],[data-pwno],[data-pwyes],[data-pwcopy],[data-pwdone]');
+    if (pk && members[selected]) {
+      var pm = members[selected];
+      if (pk.hasAttribute('data-pwask')) { pwAsk = true; renderDetail(pm); }
+      else if (pk.hasAttribute('data-pwno')) { pwAsk = false; renderDetail(pm); }
+      else if (pk.hasAttribute('data-pwyes')) issueTempPw(pm);
+      else if (pk.hasAttribute('data-pwdone')) { pwIssued = null; renderDetail(pm); }
+      else if (pk.hasAttribute('data-pwcopy') && pwIssued) { var pv = pwIssued.pw, mm2 = $('pwMsgS'); (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(pv) : Promise.reject()).then(function () { if (mm2) mm2.textContent = '복사했어요.'; }, function () { if (mm2) mm2.textContent = '복사하지 못했어요. 비밀번호를 길게 눌러 직접 복사해 주세요.'; }); }
+      return;
+    }
     var go = e.target.closest('[data-goalopen]'); if (go && members[selected]) { goalOpen = go.getAttribute('data-goalopen') === '1'; renderDetail(members[selected]); return; }
     if (e.target.closest('[data-goalsave]') && members[selected]) { saveMemberGoal(members[selected]); return; }
     var ab = e.target.closest('[data-asg]'); if (ab && members[selected]) { var mm = members[selected], k = ab.getAttribute('data-asg'); doAssign(mm, k === 'me' ? cur.acct : k === 'clear' ? null : ($('asgSel').value || null)); return; }
@@ -2374,7 +2439,7 @@ body.pre-auth { padding-block: 0 40px; }
     await loadFoods();
     if (cur.role === 'member') {
       resetMember(); showTab('home'); $('consent').checked = false; $('subDone').hidden = true; $('subErr').hidden = true;
-      $('memberName').textContent = cur.name; renderAll(); renderNotif();
+      $('memberName').textContent = cur.name; renderAll(); renderNotif(); refreshTempBn();
     } else {
       $('staffScope').textContent = cur.admin ? '전체 지점' : (BRANCH[cur.branch] || '');
       $('invAdmin').hidden = !cur.admin; renderStaff();
