@@ -620,6 +620,11 @@ body.pre-auth { padding-block: 0 40px; }
               </div>
       <div id="intake">
         <div class="ik-head"><h3>초기 파악 질문 <small>선택이에요. 건너뛰어도 돼요.</small></h3><p class="hint">운동 계획을 세우는 데 필요한 것만 물어봐요. 병명과 복용 약은 적지 말고, 필요하면 트레이너에게 직접 말해 주세요.</p></div>
+        <div class="grid3" id="ikBody">
+          <div class="f"><label for="i_sex">성별</label><select id="i_sex" class="sel"><option value="">선택</option><option value="m">남성</option><option value="f">여성</option></select></div>
+          <div class="f"><label for="i_age">나이 <small>(만)</small></label><div class="inp"><input id="i_age" type="number" inputmode="numeric" min="14" max="99"><span class="u">세</span></div></div>
+        </div>
+        <p class="hint">성별·나이와 키·체중을 적으면 로그인하자마자 맞는 칼로리와 탄·단·지 목표가 잡혀요. <b>키·체중은 위에서 "건강 정보 수집·이용"에 동의해야 적을 수 있고, 동의해야 자동 계산이 돼요.</b> 동의하지 않으면 기본 목표(2000kcal)로 시작하고, 나중에 설정에서 직접 계산할 수 있어요.</p>
         <div id="ikBasic"></div>
         <div class="ik-sens" id="ikSens">
           <h3>건강 정보</h3>
@@ -764,7 +769,7 @@ body.pre-auth { padding-block: 0 40px; }
     <button type="button" class="btn" id="goalEditBtn" style="width:100%;margin-top:10px">목표 수정하기</button>
     <div id="goalEdit" hidden>
     <p class="hint" style="margin-bottom:10px">목표 종류를 고르면 체중과 인바디 값으로 하루 칼로리와 탄·단·지를 계산해 줘요. 직접 고쳐도 돼요.</p>
-<p class="hint">오늘의 기록에 적은 체중과 인바디 체지방률(없으면 마지막 기록, 또는 아래 성별·나이·키)로 계산해요. 성별·나이·키는 저장되지 않아요.</p>
+<p class="hint">오늘의 기록에 적은 체중과 인바디 체지방률(없으면 마지막 기록, 또는 아래 성별·나이·키)로 계산해요. 체중 기록이 없으면 아래 체중 칸에 적어 주세요. 성별·나이·키·활동량은 목표를 저장할 때 내 계정에 같이 저장돼서, 다음에 수정할 때 다시 적지 않아도 돼요.</p>
       <div class="chips" id="cPlan" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
         <button type="button" class="chip" data-v="loss" aria-pressed="true">체중 감량</button>
         <button type="button" class="chip" data-v="gain" aria-pressed="false">근육량 증가</button>
@@ -774,6 +779,7 @@ body.pre-auth { padding-block: 0 40px; }
         <div class="f"><label for="c_sex">성별</label><select id="c_sex" class="sel"><option value="m">남성</option><option value="f">여성</option></select></div>
         <div class="f"><label for="c_age">나이</label><div class="inp"><input id="c_age" type="number" inputmode="numeric" placeholder="예: 32"><span class="u">세</span></div></div>
         <div class="f"><label for="c_ht">키</label><div class="inp"><input id="c_ht" type="number" inputmode="decimal" placeholder="예: 172"><span class="u">cm</span></div></div>
+        <div class="f"><label for="c_w">체중 <small>(기록이 없을 때)</small></label><div class="inp"><input id="c_w" type="number" inputmode="decimal" step="0.1" placeholder="예: 75"><span class="u">kg</span></div></div>
         <div class="f"><label for="c_act">평소 활동량</label><select id="c_act" class="sel"><option value="1.375">가벼움 (주 1~3회 운동)</option><option value="1.55" selected>보통 (주 3~5회 운동)</option><option value="1.725">많음 (주 6회 이상)</option></select></div>
       </div>
       <button type="button" class="btn" id="calcGo" disabled style="width:100%;margin-top:12px">계산해서 목표에 채우기</button>
@@ -1010,6 +1016,13 @@ body.pre-auth { padding-block: 0 40px; }
     var w = function (id) { var x = parseFloat($(id).value); return isFinite(x) && x >= 20 && x <= 400 ? Math.round(x * 10) / 10 : null; };
     var g = { kcal: v('g_kcal', 2000), carb: v('g_carb', 240), prot: v('g_prot', 130), fat: v('g_fat', 55) }, sw = w('g_sw'), tw = w('g_tw');
     if (sw) g.sw = sw; if (tw) g.tw = tw;
+    var ca = parseFloat($('c_age').value), ch = parseFloat($('c_ht').value), cw = parseFloat($('c_w').value);
+    if ((isFinite(ca) && ca > 0) || (isFinite(ch) && ch > 0)) {
+      g.calc = { plan: calcPlan, sex: $('c_sex').value, act: $('c_act').value };
+      if (isFinite(ca) && ca > 0 && ca < 120) g.calc.age = Math.round(ca);
+      if (isFinite(ch) && ch > 50 && ch < 260) g.calc.ht = ch;
+      if (isFinite(cw) && cw >= 20 && cw <= 400) g.calc.w = Math.round(cw * 10) / 10;
+    }
     return g;
   }
   function mealTotals() {
@@ -1759,12 +1772,19 @@ body.pre-auth { padding-block: 0 40px; }
     var sg = savedGoal(), el = $('goalView');
     if (!sg) { el.innerHTML = '<p class="empty">아직 저장한 목표가 없어요. 아래에서 정해 주세요. (지금은 기본값 ' + n0(DEFAULT_GOAL.kcal) + 'kcal로 계산해요)</p>'; return; }
     el.innerHTML = '<div class="goalv"><div class="kv"><span>하루 칼로리</span><b>' + n0(sg.kcal) + ' kcal</b></div><div class="kv"><span>탄수화물</span><b>' + n0(sg.carb) + ' g</b></div><div class="kv"><span>단백질</span><b>' + n0(sg.prot) + ' g</b></div><div class="kv"><span>지방</span><b>' + n0(sg.fat) + ' g</b></div>' +
-      (sg.sw ? '<div class="kv"><span>시작 체중</span><b>' + n1(sg.sw) + ' kg</b></div>' : '') + (sg.tw ? '<div class="kv"><span>목표 체중</span><b>' + n1(sg.tw) + ' kg</b></div>' : '') + '</div>';
+      (sg.sw ? '<div class="kv"><span>시작 체중</span><b>' + n1(sg.sw) + ' kg</b></div>' : '') + (sg.tw ? '<div class="kv"><span>목표 체중</span><b>' + n1(sg.tw) + ' kg</b></div>' : '') + '</div>' + (sg.auto ? '<p class="hint">가입할 때 적은 키·체중·나이로 계산한 첫 목표예요. 트레이너와 상담해 조정할 수 있어요.</p>' : '');
   }
   function setGoalEdit(on) {
     goalEditing = on; $('goalEdit').hidden = !on; $('goalEditBtn').hidden = on;
     var sg = savedGoal(); setField('g_sw', ''); setField('g_tw', '');
-    setGoalFields(sg || DEFAULT_GOAL); refresh();
+    setGoalFields(sg || DEFAULT_GOAL);
+    var c = sg && sg.calc;
+    if (c) {
+      if (c.sex) $('c_sex').value = c.sex; if (c.act) $('c_act').value = c.act;
+      setField('c_age', c.age != null ? c.age : ''); setField('c_ht', c.ht != null ? c.ht : ''); setField('c_w', c.w != null ? c.w : '');
+      if (c.plan) { calcPlan = c.plan; Array.prototype.forEach.call($('cPlan').children, function (ch) { ch.setAttribute('aria-pressed', ch.dataset.v === c.plan); }); }
+    }
+    refresh(); if (typeof calcReady === 'function') calcReady();
   }
   function renderSettings() {
     if (!cur || cur.role !== 'member') return;
@@ -1774,20 +1794,41 @@ body.pre-auth { padding-block: 0 40px; }
     $('setBase').textContent = w ? '계산에 쓰는 체중 ' + n1(w) + 'kg' + (bf ? ', 체지방률 ' + n1(bf) + '%' : '') + ' (오늘 기록 탭에 적은 값, 없으면 마지막 기록)' : '체중을 아직 안 적었어요. 오늘 기록 탭에서 체중을 먼저 적어 주세요.';
     $('goalSaved').textContent = '';
   }
+  /* 몸 정보로 하루 목표 계산 (설정 화면과 가입 직후 자동 목표가 같이 쓴다) */
+  function calcFrom(o) {
+    var P = PLAN[o.plan] || PLAN.keep, bmr, how;
+    if (o.bf && o.bf < 60) { bmr = 370 + 21.6 * (o.w * (1 - o.bf / 100)); how = '인바디 체지방률 기준'; }
+    else if (o.age && o.ht && (o.sex === 'm' || o.sex === 'f')) { bmr = 10 * o.w + 6.25 * o.ht - 5 * o.age + (o.sex === 'm' ? 5 : -161); how = '키·나이·성별 기준'; }
+    else return null;
+    var tdee = bmr * (o.act || 1.55), kcal = Math.round(Math.max(bmr, tdee * (1 + P.adj)) / 10) * 10;
+    var prot = Math.round(o.w * P.prot), fat = Math.round(kcal * P.fat / 9);
+    return { bmr: bmr, tdee: tdee, how: how, kcal: kcal, prot: prot, fat: fat, carb: Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4)) };
+  }
+  /* 가입할 때 적은 정보로 첫 목표 만들기. 성별·나이·키·체중이 다 있어야 해요. */
+  function goalFromIntake(d) {
+    if (!d) return null;
+    var s = d.sens || {}, w = +s.weight, ht = +s.height, age = +d.age, sex = d.sex;
+    if (!(w >= 20 && w <= 400 && ht > 50 && ht < 260 && age > 0 && age < 120 && (sex === 'm' || sex === 'f'))) return null;
+    var gs = d.goals || [], plan = gs.indexOf('체지방 감량') >= 0 || gs.indexOf('대회·바디프로필 준비') >= 0 ? 'loss' : gs.indexOf('근육 늘리기') >= 0 ? 'gain' : 'keep';
+    var act = { '주 1~2회': 1.375, '주 3회': 1.55, '주 4회': 1.55, '주 5회 이상': 1.725 }[d.freq] || 1.55;
+    var R = calcFrom({ w: w, ht: ht, age: Math.round(age), sex: sex, act: act, plan: plan });
+    if (!R) return null;
+    var g = { kcal: R.kcal, carb: R.carb, prot: R.prot, fat: R.fat, sw: Math.round(w * 10) / 10, auto: true, calc: { plan: plan, sex: sex, act: String(act), age: Math.round(age), ht: ht, w: Math.round(w * 10) / 10 } };
+    if (+s.target >= 20 && +s.target <= 400) g.tw = Math.round(+s.target * 10) / 10;
+    return g;
+  }
+  function calcW() {
+    var b = baseOf('w', 'q_weight'); if (b) return b;
+    var x = parseFloat($('c_w').value); return isFinite(x) && x >= 20 && x <= 400 ? x : null;
+  }
   function calcGoal() {
     var num = function (id) { var x = parseFloat($(id).value); return isFinite(x) && x > 0 ? x : null; };
-    var w = baseOf('w', 'q_weight'), age = num('c_age'), ht = num('c_ht'), bf = baseOf('bf', 'q_bf');
+    var w = calcW(), age = num('c_age'), ht = num('c_ht'), bf = baseOf('bf', 'q_bf');
     var out = $('calcOut');
-    if (!w) { out.textContent = '오늘 기록 탭에 체중을 먼저 적어 주세요.'; return; }
-    var bmr, how;
-    if (bf && bf < 60) { bmr = 370 + 21.6 * (w * (1 - bf / 100)); how = '인바디 체지방률 기준'; }
-    else if (age && ht) { bmr = 10 * w + 6.25 * ht - 5 * age + ($('c_sex').value === 'm' ? 5 : -161); how = '키·나이·성별 기준'; }
-    else { out.textContent = '인바디 체지방률을 적거나, 성별·나이·키를 적어 주세요.'; return; }
-    var P = PLAN[calcPlan], tdee = bmr * parseFloat($('c_act').value);
-    var kcal = Math.max(bmr, tdee * (1 + P.adj));
-    kcal = Math.round(kcal / 10) * 10;
-    var prot = Math.round(w * P.prot), fat = Math.round(kcal * P.fat / 9);
-    var carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
+    if (!w) { out.textContent = '체중을 적어 주세요. 위 체중 칸이나 오늘 기록 탭에 적으면 돼요.'; return; }
+    var R = calcFrom({ w: w, bf: bf, age: age, ht: ht, sex: $('c_sex').value, act: parseFloat($('c_act').value), plan: calcPlan });
+    if (!R) { out.textContent = '인바디 체지방률을 적거나, 성별·나이·키를 적어 주세요.'; return; }
+    var P = PLAN[calcPlan], bmr = R.bmr, tdee = R.tdee, how = R.how, kcal = R.kcal, prot = R.prot, fat = R.fat, carb = R.carb;
     setField('g_kcal', kcal); setField('g_carb', carb); setField('g_prot', prot); setField('g_fat', fat);
     refresh();
     out.textContent = P.label + ' · ' + how + '. 기초대사량 약 ' + n0(bmr) + 'kcal, 활동 반영 ' + n0(tdee) + 'kcal에서 ' + (P.adj > 0 ? '+10%' : P.adj < 0 ? '-20%' : '조정 없이') + ' 계산했어요. 단백질은 체중 1kg당 ' + P.prot + 'g, 지방은 칼로리의 25%, 나머지는 탄수화물이에요. 일반적인 추정치라 트레이너와 상담해 조정하세요.';
@@ -1799,14 +1840,14 @@ body.pre-auth { padding-block: 0 40px; }
   });
   function calcReady() {
     var n = function (id) { var x = parseFloat($(id).value); return isFinite(x) && x > 0; };
-    var bw = baseOf('w', 'q_weight'), bb = baseOf('bf', 'q_bf');
+    var bw = calcW(), bb = baseOf('bf', 'q_bf');
     var ok = bw && ((bb && bb < 60) || (n('c_age') && n('c_ht')));
     $('calcGo').disabled = !ok;
     if (!ok) $('calcOut').textContent = '체중과 인바디 체지방률(또는 성별·나이·키)을 적으면 계산할 수 있어요.';
     else if (/적으면 계산할/.test($('calcOut').textContent)) $('calcOut').textContent = '계산해서 목표에 채우기를 눌러 주세요.';
     return ok;
   }
-  ['q_weight', 'q_bf', 'c_age', 'c_ht'].forEach(function (id) { $(id).addEventListener('input', calcReady); });
+  ['q_weight', 'q_bf', 'c_age', 'c_ht', 'c_w'].forEach(function (id) { $(id).addEventListener('input', calcReady); });
   $('goalSave').addEventListener('click', async function () {
     if (!cur || cur.role !== 'member' || !sb) return;
     goalEditing = true; var g = getGoal(), msg = $('goalSaved'); msg.textContent = '저장하는 중이에요…';
@@ -2410,7 +2451,7 @@ body.pre-auth { padding-block: 0 40px; }
 
   /* ---------- 데이터 불러오기 (Supabase) ---------- */
   var PH = {}, FBK = {}, INV = {}, INTAKE = {}, URLC = {}, selDate = todayKey, fbNote = '';
-  var loading = false, reloadAgain = false, reloadTimer = null, chan = null, pollTimer = null, formReady = false, goalApplied = false;
+  var loading = false, reloadAgain = false, reloadTimer = null, chan = null, pollTimer = null, formReady = false, goalApplied = false, autoGoalTried = false;
   var STAFF_SITE = !!window.ARDOR_STAFF_SITE;
   var OPEN_ON = null, sb = null, cur = null, cfg = window.ARDOR_CONFIG || {};
   var EMAIL_DOMAIN = cfg.EMAIL_DOMAIN || 'ardorgym.app';
@@ -2478,6 +2519,15 @@ body.pre-auth { padding-block: 0 40px; }
       var byId = {}; rs[0].data.forEach(function (p) { byId[p.id] = p; }); PROF = byId; renderApply();
       members = rs[0].data.filter(function (p) { return staff ? p.role === 'member' : p.id === uid; }).map(buildMember);
       rs[1].data.forEach(applyRecord);
+      if (cur.role === 'member' && !autoGoalTried) {
+        autoGoalTried = true; var m0 = curMember();
+        if (m0 && !m0.pgoal) {
+          try {
+            var ir = await sb.from('intake').select('data').eq('member_id', uid).maybeSingle(), ag0 = ir && ir.data && ir.data.data ? goalFromIntake(ir.data.data) : null;
+            if (ag0) { var ur = await sb.from('profiles').update({ goal: ag0 }).eq('id', uid); if (!ur.error) { m0.pgoal = ag0; m0.goal = ag0; } }
+          } catch (e) { }
+        }
+      }
       if (cur.role === 'member' && !formReady) { formReady = true; var me = curMember(); if (me && me.goal) setGoalFields(me.goal); renderAll(); applyDraft(null); }
       if (cur.role === 'member' && !goalApplied) { goalApplied = true; var me2 = curMember(); if (me2 && me2.pgoal) { setGoalFields(me2.pgoal); refresh(); } }
       await signPaths(rs[2].data.map(function (r) { return r.path; }));
@@ -2600,7 +2650,7 @@ body.pre-auth { padding-block: 0 40px; }
   }
   async function enter(p) {
     cur = { acct: p.id, role: p.role === 'member' ? 'member' : 'staff', admin: p.role === 'admin', name: p.name, branch: p.branch, loginId: p.login_id };
-    formDate = todayKey; members = []; selected = null; formReady = false; goalApplied = false; PH = {}; FBK = {}; INV = {}; INTAKE = {}; URLC = {};
+    formDate = todayKey; members = []; selected = null; formReady = false; goalApplied = false; autoGoalTried = false; PH = {}; FBK = {}; INV = {}; INTAKE = {}; URLC = {};
     $('acctName').textContent = cur.name + (cur.role === 'member' ? '' : p.role === 'admin' ? ' 관리자' : ' 직원');
     await loadFoods();
     if (cur.role === 'member') {
@@ -2635,7 +2685,7 @@ body.pre-auth { padding-block: 0 40px; }
     await enter(r.data); return true;
   }
   async function leave(fromEvent) {
-    unsubscribeRealtime(); var was = cur; cur = null; formDate = todayKey; members = []; formReady = false; goalApplied = false; PH = {}; FBK = {}; INV = {}; INTAKE = {}; URLC = {};
+    unsubscribeRealtime(); var was = cur; cur = null; formDate = todayKey; members = []; formReady = false; goalApplied = false; autoGoalTried = false; PH = {}; FBK = {}; INV = {}; INTAKE = {}; URLC = {};
     if (was && !fromEvent && sb) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { } }
     try { var li = localStorage.getItem('ardor_lastid'); if (li) $('l_id').value = li; } catch (e) { }
     $('l_pw').value = ''; $('loginErr').hidden = true; $('fbBanner').hidden = true; $('lb').hidden = true; route();
@@ -2773,6 +2823,7 @@ body.pre-auth { padding-block: 0 40px; }
           var ik = intakeDoc();
           var consent = ik.consent; delete ik.consent;
           await sb.from('intake').insert({ member_id: r.data.user.id, data: ik, consent: consent });
+          try { var ag = goalFromIntake(ik); if (ag) await sb.from('profiles').update({ goal: ag }).eq('id', r.data.user.id); } catch (e) { }
         }
         joinToken = null; JOIN = null; openMode = false; clearHash(); ['j_name', 'j_branch', 'j_id', 'j_pw', 'j_pw2'].forEach(function (k) { $(k).value = ''; }); resetIntake();
         await startSession(r.data.session);
@@ -2838,11 +2889,11 @@ body.pre-auth { padding-block: 0 40px; }
     $('ikSensGroups').innerHTML = IKS.map(function (g) { return groupHTML(g, !sens); }).join('');
     ['i_h', 'i_w', 'i_t'].forEach(function (id) { $(id).disabled = !sens; });
     $('ikSens').classList.toggle('dim', !sens);
-    $('ikSensNote').textContent = sens ? '필요한 것만 골라 적어 주세요. 건너뛰어도 돼요.' : '위에서 건강 정보 동의에 체크하면 답할 수 있어요. 동의하지 않아도 가입할 수 있어요.';
+    $('ikSensNote').textContent = sens ? '필요한 것만 골라 적어 주세요. 건너뛰어도 돼요.' : '위에서 건강 정보 동의에 체크하면 답할 수 있어요. 키·체중도 동의해야 목표가 자동 계산돼요. 동의하지 않아도 가입할 수 있어요.';
   }
   function resetIntake() {
     IN = { goals: [], exp: null, freq: null, times: [], act: null, meals: null, eatout: null, src: null, pains: [], restrict: null, diet: null, sleep: null };
-    ['i_h', 'i_w', 'i_t'].forEach(function (id) { $(id).value = ''; });
+    ['i_h', 'i_w', 'i_t', 'i_age', 'i_sex'].forEach(function (id) { $(id).value = ''; });
     ['j_age', 'j_priv', 'j_sens'].forEach(function (id) { $(id).checked = false; });
     renderIntake();
   }
@@ -2861,7 +2912,9 @@ body.pre-auth { padding-block: 0 40px; }
   $('j_sens').addEventListener('change', renderIntake);
   function intakeDoc() {
     var sens = $('j_sens').checked, n = function (id) { var x = parseFloat($(id).value); return isFinite(x) && x > 0 ? x : null; };
+    var ag = parseFloat($('i_age').value), sx = $('i_sex').value;
     return {
+      sex: sx === 'm' || sx === 'f' ? sx : null, age: isFinite(ag) && ag >= 14 && ag < 120 ? Math.round(ag) : null,
       goals: IN.goals.slice(), exp: IN.exp, freq: IN.freq, times: IN.times.slice(), act: IN.act, meals: IN.meals, eatout: IN.eatout, src: IN.src,
       sens: sens ? { height: n('i_h'), weight: n('i_w'), target: n('i_t'), pains: IN.pains.slice(), restrict: IN.restrict, diet: IN.diet, sleep: IN.sleep } : null,
       consent: { age14: true, privacy: true, sensitive: sens, at: new Date().toISOString(), ver: 'v1' }
@@ -2873,7 +2926,7 @@ body.pre-auth { padding-block: 0 40px; }
     var kv = function (a, b) { return '<div class="kv"><span>' + a + '</span><b class="r">' + esc(b == null || b === '' ? '–' : b) + '</b></div>'; };
     var L = function (a) { return a && a.length ? a.join(', ') : '–'; }, s = d.sens, c = d.consent || {};
     var h = '<h2 class="sec-t">가입 시 작성한 정보</h2><div class="blocks"><div class="blk"><h3>기본 정보 <span class="pill good">개인정보 동의</span></h3>' +
-      kv('운동 목표', L(d.goals)) + kv('운동 경력', d.exp) + kv('희망 횟수', d.freq) + kv('선호 시간대', L(d.times)) + kv('하루 활동', d.act) + kv('식사 횟수', d.meals) + kv('외식·배달', d.eatout) + kv('알게 된 경로', d.src) +
+      kv('성별·나이', (d.sex === 'm' ? '남성' : d.sex === 'f' ? '여성' : '–') + (d.age ? ' · ' + d.age + '세' : '')) + kv('운동 목표', L(d.goals)) + kv('운동 경력', d.exp) + kv('희망 횟수', d.freq) + kv('선호 시간대', L(d.times)) + kv('하루 활동', d.act) + kv('식사 횟수', d.meals) + kv('외식·배달', d.eatout) + kv('알게 된 경로', d.src) +
       kv('동의 일시', c.at ? new Date(c.at).toLocaleString('ko-KR') : '–') + '</div>' +
       '<div class="blk"><h3>건강 정보 ' + (s ? '<span class="pill good">동의함</span>' : '<span class="pill mute">동의 안 함</span>') + '</h3>' +
       (s ? kv('키', s.height ? s.height + ' cm' : '–') + kv('현재 체중', s.weight ? s.weight + ' kg' : '–') + kv('목표 체중', s.target ? s.target + ' kg' : '–') + kv('불편한 곳', L(s.pains)) + kv('운동 제한 권고', s.restrict) + kv('식이 제한', s.diet) + kv('평소 수면', s.sleep)
