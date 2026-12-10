@@ -27,7 +27,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   perform net.http_post(
     url := 'https://simmnjuqxrwvqbcywyut.supabase.co/functions/v1/send-reminders',
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '여기에_비밀문자열'),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', 'dkfmejwla100djrdmfgidgorkwk'),
     body := p_body
   );
 end $$;
