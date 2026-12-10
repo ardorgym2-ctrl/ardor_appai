@@ -694,7 +694,7 @@ body.pre-auth { padding-block: 0 40px; }
     <div id="instBody"></div>
     <label class="nrow"><input type="checkbox" id="n_on"> 체크 알림 받기</label>
     <div class="nopts" id="nOpts" hidden>
-      <div class="f"><label for="n_time">하루 체크 알림 시각</label><select id="n_time" class="sel"><option value="12:30">12:30 (점심 후)</option><option value="19:00">19:00</option><option value="20:00" selected>20:00</option><option value="21:00">21:00</option></select></div>
+      <div class="f"><label for="n_time">하루 기록 알림 시각 <small>(그날 기록을 아직 안 올렸을 때만 와요)</small></label><select id="n_time" class="sel"><option value="12:30">12:30 (점심 후)</option><option value="18:00">18:00</option><option value="19:00">19:00</option><option value="20:00">20:00</option><option value="20:30">20:30</option><option value="21:00" selected>21:00</option><option value="21:30">21:30</option><option value="22:00">22:00</option><option value="22:30">22:30</option></select></div>
       <label class="nrow" style="margin-top:0;font-weight:400"><input type="checkbox" id="n_fb" checked> 트레이너 피드백이 오면 알려주기</label>
     </div>
     <p class="hint" id="nNote" style="margin-top:8px"></p>
@@ -826,6 +826,10 @@ body.pre-auth { padding-block: 0 40px; }
 
 <main id="staffView" class="wrap wide" hidden>
   <div id="staffList">
+    <div class="blk" id="staffNotif" style="margin:12px 0" hidden>
+      <label class="nrow"><input type="checkbox" id="s_n_on"> 내 담당 회원이 기록을 올리면 알림 받기</label>
+      <p class="hint" id="sNote" style="margin-top:6px">iPhone은 홈 화면에 추가한 앱에서 켤 수 있어요. 담당으로 지정된 회원 것만 와요.</p>
+    </div>
     <div class="blk applybox" id="applyBox" hidden></div>
     <details class="invite" id="inviteBox">
       <summary>회원 초대 링크 만들기 <span class="pill mute" id="invCount"></span></summary>
@@ -1770,6 +1774,33 @@ body.pre-auth { padding-block: 0 40px; }
     lsSet('ardor_n_time', $('n_time').value); lsSet('ardor_n_fb', $('n_fb').checked ? '1' : '0');
     var P = await loadPush(); if (P && $('n_on').checked) { try { await P.updatePushPrefs(sb, pushPrefs()); } catch (e) {} }
   }
+  /* 직원: 담당 회원이 기록을 올리면 알림 */
+  async function renderStaffNotif() {
+    var box = $('staffNotif'); if (!box) return;
+    box.hidden = !pushReady(); if (!pushReady()) return;
+    var on = false;
+    try {
+      if ('serviceWorker' in navigator && 'Notification' in window && Notification.permission === 'granted') {
+        var reg = await navigator.serviceWorker.getRegistration();
+        on = !!(reg && await reg.pushManager.getSubscription());
+      }
+    } catch (e) { on = false; }
+    $('s_n_on').checked = on;
+    $('sNote').textContent = on ? '켜져 있어요. 담당으로 지정된 회원이 기록을 올리면 알려 드려요.' : (ENV.ios && !ENV.standalone ? 'iPhone은 홈 화면에 추가한 앱에서 켤 수 있어요.' : '담당으로 지정된 회원 것만 와요.');
+  }
+  $('s_n_on').addEventListener('change', async function () {
+    var box = this, want = box.checked, P = await loadPush();
+    if (!P) { box.checked = false; $('sNote').textContent = PUSH_MSG.unsupported; return; }
+    box.disabled = true;
+    try {
+      if (want) {
+        var res = await P.enablePush(sb, cfg.VAPID_PUBLIC_KEY, { notify_submit: true, notify_feedback: false });
+        if (!res.ok) { box.checked = false; $('sNote').textContent = PUSH_MSG[res.why] || PUSH_MSG.unsupported; }
+        else $('sNote').textContent = '켰어요. 담당으로 지정된 회원이 기록을 올리면 알려 드려요.';
+      } else { await P.disablePush(sb); $('sNote').textContent = '껐어요.'; }
+    } catch (e) { box.checked = !want; $('sNote').textContent = PUSH_MSG.db; }
+    box.disabled = false;
+  });
   $('n_time').addEventListener('change', savePushPrefs);
   $('n_fb').addEventListener('change', savePushPrefs);
   $('instX').addEventListener('click', function () { lsSet('ardor_inst_x', '1'); $('inst').hidden = true; });
@@ -2678,7 +2709,7 @@ body.pre-auth { padding-block: 0 40px; }
       $('memberName').textContent = cur.name; renderAll(); renderNotif(); refreshTempBn();
     } else {
       $('staffScope').textContent = cur.admin ? '전체 지점' : (BRANCH[cur.branch] || '');
-      $('invAdmin').hidden = !cur.admin; renderStaff();
+      $('invAdmin').hidden = !cur.admin; renderStaff(); renderStaffNotif();
     }
     route(); subscribeRealtime(); renderFbBanner(); await loadAll();
   }
