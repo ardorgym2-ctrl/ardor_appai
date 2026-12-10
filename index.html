@@ -6,9 +6,11 @@
 <title>아르더짐 회원 체크</title>
 <meta name="theme-color" content="#F9F9EF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1D1814" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="/manifest.webmanifest" id="mf">
-<link rel="icon" href="/icons/icon-192.png" id="ic">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" id="ai">
+<script>
+/* 홈 화면 추가(아이폰)는 페이지를 읽는 순간의 매니페스트를 쓴다. 나중에 JS로 바꾸면 늦어서 /staff 로 추가해도 회원 화면이 열렸다. 그래서 처음부터 맞는 걸로 쓴다 */
+(function () { var s = /^\/staff(\/|\.html|$)/.test(location.pathname);
+  document.write('<link rel="manifest" href="' + (s ? '/manifest-staff.webmanifest' : '/manifest.webmanifest') + '" id="mf"><link rel="icon" href="' + (s ? '/icons/staff-icon-192.png' : '/icons/icon-192.png') + '" id="ic"><link rel="apple-touch-icon" href="' + (s ? '/icons/staff-apple-touch-icon.png' : '/icons/apple-touch-icon.png') + '" id="ai">'); })();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="아르더짐" id="at">
