@@ -560,6 +560,7 @@ body.pre-auth { padding-block: 0 40px; }
 .credit{font-size:12px;line-height:1.6;color:var(--ink-2);margin:10px 2px 0}
 .warn-t { color: var(--bad); }
 .qrow.q3 .f { min-width: 72px; }
+#dashW,#condChart{display:none!important}
 </style>
 </head>
 <body>
@@ -673,6 +674,7 @@ body.pre-auth { padding-block: 0 40px; }
       <div class="grid2">
         <div class="f"><label for="q_muscle">골격근량</label><div class="inp"><input id="q_muscle" type="number" inputmode="decimal" step="0.1" placeholder="예: 33.5"><span class="u">kg</span></div></div>
         <div class="f"><label for="q_bf">체지방률</label><div class="inp"><input id="q_bf" type="number" inputmode="decimal" step="0.1" placeholder="예: 18.2"><span class="u">%</span></div></div>
+        <div class="f"><label for="q_bfkg">체지방량</label><div class="inp"><input id="q_bfkg" type="number" inputmode="decimal" step="0.1" placeholder="예: 13.5"><span class="u">kg</span></div></div>
       </div>
       <div id="dashIC"></div>
     </div>
@@ -706,6 +708,7 @@ body.pre-auth { padding-block: 0 40px; }
     <div class="sec-h"><h2 id="h-meal">식단</h2><p>끼니를 고르고 음식을 찾아 양만 입력하면 칼로리와 탄·단·지가 계산돼요.</p></div>
     <div class="meals" id="meals"></div>
     <div class="nutri" id="nutri" aria-live="polite"></div>
+    <div class="f" style="margin-top:18px;max-width:240px"><label for="q_water">물 섭취량</label><div class="inp"><input id="q_water" type="number" inputmode="decimal" step="0.1" placeholder="예: 1.5"><span class="u">L</span></div></div>
   </section>
 
     <button type="button" class="btn" data-gohome style="width:100%;margin-top:22px">다 적었어요 · 제출하러 가기</button>
@@ -754,7 +757,6 @@ body.pre-auth { padding-block: 0 40px; }
       <summary>걸음 수·물 섭취 입력 (선택)</summary>
       <div class="grid2">
         <div class="f"><label for="q_steps">걸음 수</label><div class="inp"><input id="q_steps" type="number" inputmode="numeric" placeholder="예: 8000"><span class="u">보</span></div></div>
-        <div class="f"><label for="q_water">물 섭취</label><div class="inp"><input id="q_water" type="number" inputmode="decimal" step="0.1" placeholder="예: 1.5"><span class="u">L</span></div></div>
       </div>
     </details>
 
@@ -819,8 +821,6 @@ body.pre-auth { padding-block: 0 40px; }
   <button type="button" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="tl">홈</span><i class="bdg" hidden></i></button>
   <button type="button" data-tab="meal"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10"/><path d="M17 3c-2 1.5-3 4-3 7h3v11"/></svg><span class="tl">식단</span><i class="bdg" hidden></i></button>
   <button type="button" data-tab="wk"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg><span class="tl">운동</span><i class="bdg" hidden></i></button>
-  <button type="button" data-tab="cond"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg><span class="tl">컨디션</span><i class="bdg" hidden></i></button>
-  <button type="button" data-tab="body"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M6 21v-5a6 6 0 0 1 12 0v5"/></svg><span class="tl">오늘 기록</span><i class="bdg" hidden></i></button>
 </nav>
 
 
@@ -966,7 +966,7 @@ body.pre-auth { padding-block: 0 40px; }
     S = { trained: null, cond: null, fatigue: null, stress: null, pain: [], painI: null, painL: {} };
     workouts = []; meals = blankMeals(); PK = newPK(); removedPhotos = [];
     setGoalFields(DEFAULT_GOAL);
-    ['q_weight', 'q_sleep', 'q_steps', 'q_water', 'q_muscle', 'q_bf', 'q_wmin', 'g_sw', 'g_tw'].forEach(function (id) { setField(id, ''); });
+    ['q_weight', 'q_sleep', 'q_steps', 'q_water', 'q_muscle', 'q_bf', 'q_bfkg', 'q_wmin', 'g_sw', 'g_tw'].forEach(function (id) { setField(id, ''); });
     HIST = [];
   }
   function renderAll() { renderEx(); renderTrained(); renderRates(); renderPain(); renderWk(); renderMeals(); refresh(); renderDayBar(); }
@@ -1519,7 +1519,7 @@ body.pre-auth { padding-block: 0 40px; }
   /* 진행도 */
   function checklist() {
     var v = function (id) { return $(id).value.trim() !== ''; };
-    return [['체중', v('q_weight')], ['수면', v('q_sleep')], ['운동', !!S.trained], ['컨디션', S.cond != null], ['피로도', S.fatigue != null], ['스트레스', S.stress != null], ['통증', S.pain.length > 0], ['아침 식단', liveItems(meals[0]).length > 0], ['점심 식단', liveItems(meals[1]).length > 0], ['저녁 식단', liveItems(meals[2]).length > 0]];
+    return [['운동', !!S.trained], ['아침 식단', liveItems(meals[0]).length > 0], ['점심 식단', liveItems(meals[1]).length > 0], ['저녁 식단', liveItems(meals[2]).length > 0]];
   }
   /* ---------- 홈 대시보드 ---------- */
   function addDays(k, n) { var p = k.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()); }
@@ -1569,7 +1569,7 @@ body.pre-auth { padding-block: 0 40px; }
   function renderDashInbody() {
     var el = $('dashIC'); if (!el) return;
     var from = addDays(todayKey, -89), h = '';
-    [['mu', 'q_muscle', '골격근량', 'kg'], ['bf', 'q_bf', '체지방률', '%']].forEach(function (c) {
+    [['mu', 'q_muscle', '골격근량', 'kg'], ['bf', 'q_bf', '체지방률', '%'], ['fk', 'q_bfkg', '체지방량', 'kg']].forEach(function (c) {
       var all = histSeries(c[0], c[1]), pts = all.filter(function (p) { return p.k >= from; });
       h += '<div class="ib"><div class="d-row"><h3>' + c[2] + '</h3>' + (pts.length ? '<span class="d-big" style="font-size:22px">' + n1(pts[pts.length - 1].v) + '<small>' + c[3] + '</small></span>' : '') + '</div>';
       if (pts.length >= 2) h += weightChart(pts, pts[0].k > from ? pts[0].k : from, null, c[2]) + '<p class="d-sub">처음 대비 <b>' + sgn(pts[pts.length - 1].v - pts[0].v) + c[3] + '</b> · 측정 ' + pts.length + '번 (최근 90일)</p>';
@@ -1665,7 +1665,7 @@ body.pre-auth { padding-block: 0 40px; }
   sdet.addEventListener('pointerdown', kpShow);
   sdet.addEventListener('touchstart', kpShow, { passive: true });   /* iPhone은 클릭 이벤트가 SVG에 안 올 때가 있어서 터치를 직접 받는다 */
   sdet.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('hit')) { e.preventDefault(); kpShow(e); } });
-  var TABS = { home: '홈', meal: '식단', wk: '운동', cond: '컨디션', body: '오늘 기록' };
+  var TABS = { home: '홈', meal: '식단', wk: '운동' };
   function showTab(t) {
     if (!TABS[t] && t !== 'settings') t = 'home';
     Array.prototype.forEach.call(document.querySelectorAll('#memberView .pane'), function (el) { el.hidden = el.getAttribute('data-pane') !== t; });
@@ -2284,7 +2284,7 @@ body.pre-auth { padding-block: 0 40px; }
         '<div class="kv"><span>수면</span><b>' + (r.sleep != null && r.sleep !== '' ? r.sleep + ' 시간' : '–') + '</b></div>' +
         '<div class="kv"><span>걸음 수</span><b>' + (r.steps ? n0(r.steps) + ' 보' : '–') + '</b></div>' +
         '<div class="kv"><span>물 섭취</span><b>' + (r.water ? r.water + ' L' : '–') + '</b></div>' +
-        (r.muscle || r.bf ? '<div class="kv"><span>인바디</span><b>' + (r.muscle ? '골격근 ' + r.muscle + 'kg ' : '') + (r.bf ? '체지방 ' + r.bf + '%' : '') + '</b></div>' : '') + '</div>' +
+        (r.muscle || r.bf || r.bfkg ? '<div class="kv"><span>인바디</span><b>' + (r.muscle ? '골격근 ' + r.muscle + 'kg ' : '') + (r.bf ? '체지방 ' + r.bf + '% ' : '') + (r.bfkg ? '체지방량 ' + r.bfkg + 'kg' : '') + '</b></div>' : '') + '</div>' +
         '<div class="blk"><h3>운동</h3><div class="kv"><span>오늘</span><b>' + trainedTxt(r.trained) + (r.wmin ? ' · ' + r.wmin + '분' : '') + '</b></div>' +
         (r.workouts && r.workouts.length ? r.workouts.map(function (w) { if (w.tm) return '<div class="kv"><span>' + esc(w.n) + '</span><b>' + (w.m ? esc(w.m) + '분' : '시간 미입력') + '</b></div>'; return '<div class="kv"><span>' + esc(w.n) + '</span><b>' + (w.kg ? esc(w.kg) + 'kg · ' : '') + esc(w.r) + '개 × ' + esc(w.s) + '세트</b></div>'; }).join('') : '<p class="empty">세트 기록은 없어요.</p>') + '</div>' +
         '<div class="blk"><h3>몸 상태</h3>' +
@@ -2401,7 +2401,7 @@ body.pre-auth { padding-block: 0 40px; }
         status: pr.done === pr.total ? 'done' : 'partial', goal: g,
         weight: numField('q_weight', 20, 400, '체중'), sleep: numField('q_sleep', 0, 24, '수면 시간'),
         steps: steps == null ? null : Math.round(steps), water: numField('q_water', 0, 20, '물 섭취'),
-        muscle: numField('q_muscle', 5, 100, '골격근량'), body_fat: numField('q_bf', 2, 70, '체지방률'),
+        muscle: numField('q_muscle', 5, 100, '골격근량'), body_fat: numField('q_bf', 2, 70, '체지방률'), body_fat_kg: numField('q_bfkg', 1, 200, '체지방량'),
         trained: nn(S.trained), cond: nn(S.cond), fatigue: nn(S.fatigue), stress: nn(S.stress),
         pain: encPain(), pain_level: nn(topLevel(S.painL, S.pain)),
         workout_min: S.trained === 'rest' ? null : (function () { var x = numField('q_wmin', 1, 600, '운동 시간'); return x == null ? null : Math.round(x); })(),
@@ -2410,6 +2410,7 @@ body.pre-auth { padding-block: 0 40px; }
         tot: { kcal: Math.round(res.t.kcal), carb: Math.round(res.t.carb * 10) / 10, prot: Math.round(res.t.prot * 10) / 10, fat: Math.round(res.t.fat * 10) / 10 },
         updated_at: new Date().toISOString()
       };
+      ['weight', 'sleep', 'steps', 'cond', 'fatigue', 'stress', 'pain', 'pain_level'].forEach(function (k) { delete row[k]; });
     } catch (err) { showSubErr(err.message); return; }
     $('subErr').hidden = true; saving = true; $('submitBtn').disabled = true;
     var base = (formDate === todayKey ? '' : dayLabel(formDate) + ' 기록을 ') + '제출했어요. (' + pr.done + '/' + pr.total + '개 항목)';
@@ -2417,6 +2418,7 @@ body.pre-auth { padding-block: 0 40px; }
       var up = await sb.from('daily_records').upsert(row, { onConflict: 'member_id,record_date' });
       if (up.error && row.trained === 'both' && /trained|check constraint/i.test(String(up.error.message || ''))) { var row3 = Object.assign({}, row, { trained: 'pt' }); up = await sb.from('daily_records').upsert(row3, { onConflict: 'member_id,record_date' }); if (!up.error) base += ' (PT와 개인 운동 동시 선택은 아직 저장 기능이 켜지지 않아 PT로 저장됐어요. 관리자에게 알려 주세요.)'; }
       if (up.error && /workout_min/.test(String(up.error.message || ''))) { var row2 = Object.assign({}, row); delete row2.workout_min; up = await sb.from('daily_records').upsert(row2, { onConflict: 'member_id,record_date' }); if (!up.error && row.workout_min != null) base += ' (운동 시간은 아직 저장 기능이 켜지지 않아 빠졌어요. 관리자에게 알려 주세요.)'; }
+      if (up.error && /body_fat_kg/.test(String(up.error.message || ''))) { var row5 = Object.assign({}, row); delete row5.body_fat_kg; delete row5.workout_min; up = await sb.from('daily_records').upsert(row5, { onConflict: 'member_id,record_date' }); if (!up.error && row.body_fat_kg != null) base += ' (체지방량은 아직 저장 기능이 켜지지 않아 빠졌어요. 관리자에게 알려 주세요.)'; }
       if (up.error) throw up.error;
       var failed = await savePhotos();
       $('subDoneText').textContent = failed ? base + ' 다만 사진 ' + failed + '장은 저장하지 못했어요. 다시 제출해 주세요.' : base + ' 담당 트레이너가 확인해요.';
@@ -2429,7 +2431,7 @@ body.pre-auth { padding-block: 0 40px; }
 
 
   /* ---------- 작성 중 임시 저장 (이 기기에만 보관, 제출하면 지움) ---------- */
-  var draftTimer = null, DRAFT_FIELDS = ['q_weight', 'q_sleep', 'q_steps', 'q_water', 'q_muscle', 'q_bf', 'q_wmin'];
+  var draftTimer = null, DRAFT_FIELDS = ['q_weight', 'q_sleep', 'q_steps', 'q_water', 'q_muscle', 'q_bf', 'q_bfkg', 'q_wmin'];
   var draftKey = function () { return cur ? 'ardor_draft_' + cur.acct : null; };
   /* 사진은 용량이 커서 localStorage 대신 IndexedDB 에 임시 보관한다 (이 기기, 오늘만) */
   function idbRun(mode, fn) {
@@ -2535,7 +2537,7 @@ body.pre-auth { padding-block: 0 40px; }
     }
   }
   function rowToDoc(r) {
-    return { acct: r.member_id, date: r.record_date, at: r.updated_at, status: r.status, weight: r.weight, sleep: r.sleep, steps: r.steps, water: r.water, muscle: r.muscle, bf: r.body_fat, trained: r.trained, wmin: r.workout_min == null ? null : +r.workout_min, workouts: r.workouts || [], cond: r.cond, fatigue: r.fatigue, stress: r.stress, pain: parsePain(r.pain, r.pain_level).names, painL: parsePain(r.pain, r.pain_level).lv, painI: r.pain_level, goal: r.goal, meals: r.meals || [], tot: r.tot };
+    return { acct: r.member_id, date: r.record_date, at: r.updated_at, status: r.status, weight: r.weight, sleep: r.sleep, steps: r.steps, water: r.water, muscle: r.muscle, bf: r.body_fat, bfkg: r.body_fat_kg, trained: r.trained, wmin: r.workout_min == null ? null : +r.workout_min, workouts: r.workouts || [], cond: r.cond, fatigue: r.fatigue, stress: r.stress, pain: parsePain(r.pain, r.pain_level).names, painL: parsePain(r.pain, r.pain_level).lv, painI: r.pain_level, goal: r.goal, meals: r.meals || [], tot: r.tot };
   }
   function applyRecord(row) {
     var d = rowToDoc(row), mem = memberByAcct(d.acct), idx = keyIdx(d.date);
@@ -2558,7 +2560,7 @@ body.pre-auth { padding-block: 0 40px; }
         sb.from('meal_photos').select('id,member_id,record_date,slot,path,created_at').gte('record_date', from7),
         sb.from('feedback').select('id,member_id,record_date,slot,author_name,text,created_at').gte('record_date', from7)
       ];
-      if (!staff) qs.push(sb.from('daily_records').select('record_date,weight,body_fat,muscle,tot,cond,fatigue,stress,sleep').gte('record_date', addDays(todayKey, -119)).order('record_date', { ascending: true }));
+      if (!staff) qs.push(sb.from('daily_records').select('record_date,weight,body_fat,body_fat_kg,muscle,tot,cond,fatigue,stress,sleep').gte('record_date', addDays(todayKey, -119)).order('record_date', { ascending: true }));
       if (staff) { qs.push(sb.from('invites').select('*').order('created_at', { ascending: false }).limit(40)); qs.push(sb.from('intake').select('*')); }
       var rs = await Promise.all(qs), i;
       if (rs[0].error && /trainer_id/.test(String(rs[0].error.message || ''))) {   /* add_trainer.sql 을 아직 안 돌린 DB: 담당 없이도 목록은 보이게 */
@@ -2595,7 +2597,7 @@ body.pre-auth { padding-block: 0 40px; }
         renderInvites();
         if (selected == null) renderStaff(); else safeDetail();
       } else {
-        HIST = (rs[4].data || []).map(function (r) { return { k: r.record_date, w: r.weight == null ? null : +r.weight, mu: r.muscle == null ? null : +r.muscle, bf: r.body_fat == null ? null : +r.body_fat, kcal: r.tot && r.tot.kcal != null ? +r.tot.kcal : null, cond: r.cond == null ? null : +r.cond, fatigue: r.fatigue == null ? null : +r.fatigue, stress: r.stress == null ? null : +r.stress, sl: r.sleep == null ? null : +r.sleep }; });
+        HIST = (rs[4].data || []).map(function (r) { return { k: r.record_date, w: r.weight == null ? null : +r.weight, mu: r.muscle == null ? null : +r.muscle, bf: r.body_fat == null ? null : +r.body_fat, fk: r.body_fat_kg == null ? null : +r.body_fat_kg, kcal: r.tot && r.tot.kcal != null ? +r.tot.kcal : null, cond: r.cond == null ? null : +r.cond, fatigue: r.fatigue == null ? null : +r.fatigue, stress: r.stress == null ? null : +r.stress, sl: r.sleep == null ? null : +r.sleep }; });
         mergePhotos(); softRenderMeals(); renderFbBanner(); renderDayBar(); renderDash();
       }
     } catch (e) {
@@ -2892,14 +2894,14 @@ body.pre-auth { padding-block: 0 40px; }
   }
   function recFromDoc(d) {
     var ms = (d.meals || []).map(function (m) { var its = itemsOf(m), t = sumItems(its); return { slot: m.slot, note: m.note || '', full: m.full >= 1 && m.full <= 5 ? m.full : null, items: its, kcal: t.kcal, carb: t.carb, prot: t.prot, fat: t.fat }; });
-    return { status: d.status, weight: d.weight, sleep: d.sleep, steps: d.steps, water: d.water, muscle: d.muscle, bf: d.bf, trained: d.trained, wmin: d.wmin == null ? null : d.wmin, workouts: d.workouts || [], cond: d.cond, fatigue: d.fatigue, stress: d.stress, pain: d.pain || [], painL: d.painL || {}, painI: d.painI, meals: ms, tot: d.tot || sumMeals(ms), goal: d.goal && d.goal.kcal ? d.goal : DEFAULT_GOAL };
+    return { status: d.status, weight: d.weight, sleep: d.sleep, steps: d.steps, water: d.water, muscle: d.muscle, bf: d.bf, bfkg: d.bfkg, trained: d.trained, wmin: d.wmin == null ? null : d.wmin, workouts: d.workouts || [], cond: d.cond, fatigue: d.fatigue, stress: d.stress, pain: d.pain || [], painL: d.painL || {}, painI: d.painI, meals: ms, tot: d.tot || sumMeals(ms), goal: d.goal && d.goal.kcal ? d.goal : DEFAULT_GOAL };
   }
   function restoreForm(d) {
     resetMember();
     var n2 = function (v) { return v == null ? null : v; };
     S.trained = n2(d.trained); S.cond = n2(d.cond); S.fatigue = n2(d.fatigue); S.stress = n2(d.stress); S.pain = (d.pain || []).slice(); S.painI = null; S.painL = Object.assign({}, d.painL || {});
     workouts = (d.workouts || []).map(function (w) { return { n: w.n, kg: w.kg == null ? '' : w.kg, s: w.s == null ? '' : w.s, r: w.r == null ? '' : w.r, tm: !!w.tm, m: w.m == null ? '' : w.m }; });
-    setField('q_weight', d.weight); setField('q_sleep', d.sleep); setField('q_steps', d.steps); setField('q_water', d.water); setField('q_muscle', d.muscle); setField('q_bf', d.bf); setField('q_wmin', d.wmin);
+    setField('q_weight', d.weight); setField('q_sleep', d.sleep); setField('q_steps', d.steps); setField('q_water', d.water); setField('q_muscle', d.muscle); setField('q_bf', d.bf); setField('q_bfkg', d.bfkg); setField('q_wmin', d.wmin);
     if (d.goal && d.goal.kcal) setGoalFields(d.goal);
     (d.meals || []).forEach(function (m) {
       var i = SLOTS.indexOf(m.slot); if (i < 0) return;
