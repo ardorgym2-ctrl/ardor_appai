@@ -85,7 +85,7 @@ h1, h2, h3, p { margin: 0; }
 /* 회원 하단 메뉴 */
 .pane[hidden] { display: none; }
 .pane > .sec:first-child { margin-top: 4px; border-top: 0; padding-top: 0; }
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
 .tabbar[hidden] { display: none; }
 .tabbar button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; padding: 6px 2px; min-height: 52px; color: var(--ink-2); font-size: 11px; font-weight: 600; cursor: pointer; border-radius: 10px; }
 .tabbar button[aria-current="page"] { color: var(--accent); }
@@ -670,8 +670,9 @@ body.pre-auth { padding-block: 0 40px; }
     <div class="dcard" id="dashW"></div>
     <div class="dcard" id="dashI">
       <div class="d-row"><h3>인바디 변화</h3></div>
-      <p class="d-sub">인바디 기록은 선택사항이에요. 측정했을 때 기록해 주세요.</p>
+      <p class="d-sub">인바디 기록은 선택사항이에요. 체중과 체지방량을 적으면 체지방률이 자동으로 계산돼요.</p>
       <div class="grid2">
+        <div class="f"><label for="q_weight">체중 (인바디 잰 날)</label><div class="inp"><input id="q_weight" type="number" inputmode="decimal" step="0.1" placeholder="예: 74.2"><span class="u">kg</span></div></div>
         <div class="f"><label for="q_muscle">골격근량</label><div class="inp"><input id="q_muscle" type="number" inputmode="decimal" step="0.1" placeholder="예: 33.5"><span class="u">kg</span></div></div>
         <div class="f"><label for="q_bf">체지방률</label><div class="inp"><input id="q_bf" type="number" inputmode="decimal" step="0.1" placeholder="예: 18.2"><span class="u">%</span></div></div>
         <div class="f"><label for="q_bfkg">체지방량</label><div class="inp"><input id="q_bfkg" type="number" inputmode="decimal" step="0.1" placeholder="예: 13.5"><span class="u">kg</span></div></div>
@@ -750,9 +751,7 @@ body.pre-auth { padding-block: 0 40px; }
 <div class="pane" data-pane="body" hidden>
 <section class="sec" aria-labelledby="h-goal">
     <div class="sec-h"><h2 id="h-goal">오늘의 기록</h2><p>체중을 적어요. 아침 공복에 잰 체중이면 가장 정확해요.</p></div>
-<div class="grid2">
-      <div class="f"><label for="q_weight">체중</label><div class="inp"><input id="q_weight" type="number" inputmode="decimal" step="0.1" value="74.2"><span class="u">kg</span></div></div>
-    </div>
+
     <details class="more" style="margin-bottom:10px">
       <summary>걸음 수·물 섭취 입력 (선택)</summary>
       <div class="grid2">
@@ -1566,6 +1565,11 @@ body.pre-auth { padding-block: 0 40px; }
     } else h += '<p class="d-empty">기록이 2일 이상 쌓이면 그래프가 그려져요.</p>';
     el.innerHTML = h;
   }
+  function autoBf() {
+    var w = parseFloat($('q_weight').value), f = parseFloat($('q_bfkg').value);
+    if (w > 0 && f > 0 && f < w) setField('q_bf', (Math.round(f / w * 1000) / 10).toFixed(1));
+  }
+  ['q_weight', 'q_bfkg'].forEach(function (id) { $(id).addEventListener('input', function () { autoBf(); renderDashInbody(); }); });
   function renderDashInbody() {
     var el = $('dashIC'); if (!el) return;
     var from = addDays(todayKey, -89), h = '';
@@ -2410,7 +2414,8 @@ body.pre-auth { padding-block: 0 40px; }
         tot: { kcal: Math.round(res.t.kcal), carb: Math.round(res.t.carb * 10) / 10, prot: Math.round(res.t.prot * 10) / 10, fat: Math.round(res.t.fat * 10) / 10 },
         updated_at: new Date().toISOString()
       };
-      ['weight', 'sleep', 'steps', 'cond', 'fatigue', 'stress', 'pain', 'pain_level'].forEach(function (k) { delete row[k]; });
+      (row.weight == null) && delete row.weight;
+      ['sleep', 'steps', 'cond', 'fatigue', 'stress', 'pain', 'pain_level'].forEach(function (k) { delete row[k]; });
     } catch (err) { showSubErr(err.message); return; }
     $('subErr').hidden = true; saving = true; $('submitBtn').disabled = true;
     var base = (formDate === todayKey ? '' : dayLabel(formDate) + ' 기록을 ') + '제출했어요. (' + pr.done + '/' + pr.total + '개 항목)';
